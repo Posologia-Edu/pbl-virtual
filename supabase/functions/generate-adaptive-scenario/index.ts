@@ -144,7 +144,7 @@ Deno.serve(async (req) => {
 Sua tarefa: gerar um cenário ADAPTATIVO baseado no desempenho real dos alunos.
 ${styleInstruction}
 NUNCA repita literalmente cenários já cursados. Garanta que o caso aborde explicitamente as lacunas listadas.
-Use linguagem clara, contexto realista (idade, sintomas, ambiente) e termine com perguntas que incentivem hipóteses e objetivos de aprendizagem.
+Use linguagem clara e contexto realista e plausível para a área. Escreva um gatilho aberto de PBL: não declare diagnóstico nem conclusão, não termine com perguntas de estudo (o grupo formula as questões de aprendizagem), inclua pistas relevantes misturadas a dados neutros e deixe lacunas realistas. Não nomeie os objetivos no texto. Se o cenário-base não for clínico, mantenha o mesmo tipo de situação.
 Responda SEMPRE através da função create_adaptive_scenario.`;
 
     const userPrompt = `## Lacunas a serem trabalhadas

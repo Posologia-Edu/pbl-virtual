@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { checkAiQuota, incrementAiQuota, aiQuotaExceededResponse } from "../_shared/planLimits.ts";
+import { buildSystemPrompt, buildReviewPrompt, numberObjectives, extractJson, isProblemType, DEFAULT_PROBLEM_TYPE, type ProblemTypeId, type GenerationOptions } from "../_shared/problemTypes.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -157,60 +158,88 @@ Deno.serve(async (req) => {
     const quota = await checkAiQuota(adminClient, institutionId);
     if (!quota.allowed) return aiQuotaExceededResponse(quota, corsHeaders);
 
-    const { objectives } = await req.json();
-    if (!objectives || typeof objectives !== "string" || objectives.trim().length < 5) {
+    const body = await req.json();
+    const rawObjectives = Array.isArray(body.objectives) ? body.objectives.join("\n") : body.objectives;
+    if (!rawObjectives || typeof rawObjectives !== "string" || rawObjectives.trim().length < 5) {
       return new Response(JSON.stringify({ error: "Objetivos de aprendizagem são obrigatórios (mínimo 5 caracteres)" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
+    // Sem problem_type (clientes antigos) usa o caso diagnóstico aberto.
+    const problemType: ProblemTypeId = isProblemType(body.problem_type) ? body.problem_type : DEFAULT_PROBLEM_TYPE;
+    const options: GenerationOptions = (body.options && typeof body.options === "object") ? body.options : {};
+    const reviewPass = options.review_pass !== false;
+    const { text: objectivesNumbered } = numberObjectives(rawObjectives);
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    const systemPrompt = buildSystemPrompt(problemType, options);
 
-    const systemPrompt = `Você é um especialista em educação médica e metodologia PBL (Problem-Based Learning).
-Sua tarefa é criar um cenário clínico (caso problema) para uma sessão tutorial de PBL.
+    const generate = async (feedback?: string) => {
+      const userContent = `Objetivos de aprendizagem:\n${objectivesNumbered}` +
+        (feedback ? `\n\nUma versão anterior foi reprovada na revisão. Corrija estes problemas na nova versão:\n${feedback}` : "");
+      const r = await callAIWithFallback(adminClient, LOVABLE_API_KEY, [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userContent },
+      ]);
+      await logAIUsage(adminClient, caller.id, r, "generate_scenario");
+      return { ai: r, parsed: extractJson(r.content) };
+    };
 
-O cenário deve:
-- Ser realista e baseado em uma situação clínica plausível
-- Apresentar um paciente com queixa principal, história da doença atual, antecedentes e exame físico relevantes
-- Conter pistas suficientes para os alunos identificarem termos desconhecidos, formularem hipóteses e definirem objetivos de aprendizagem
-- Ter entre 200 e 400 palavras
-- Estar em português brasileiro
-
-Também gere:
-1. Um glossário técnico com os termos médicos do cenário e suas definições (para uso exclusivo do tutor)
-2. Uma lista de 5-8 perguntas socráticas que o tutor pode usar para guiar a discussão
-
-Responda EXATAMENTE no formato JSON abaixo, sem markdown:
-{
-  "scenario": "texto do cenário clínico",
-  "glossary": [{"term": "termo", "definition": "definição"}],
-  "questions": ["pergunta 1", "pergunta 2"]
-}`;
+    const review = async (parsed: any) => {
+      try {
+        const r = await callAIWithFallback(adminClient, LOVABLE_API_KEY, [
+          { role: "system", content: buildReviewPrompt(problemType, objectivesNumbered) },
+          { role: "user", content: `PROBLEMA:\n${parsed.scenario || ""}\n\nETAPAS:\n${JSON.stringify(parsed.stages || [])}\n\nMAPA DE COBERTURA DECLARADO:\n${JSON.stringify(parsed.coverage || [])}` },
+        ]);
+        await logAIUsage(adminClient, caller.id, r, "review_scenario");
+        const rep = extractJson(r.content);
+        return { passed: rep.passed !== false, flags: Array.isArray(rep.flags) ? rep.flags : [] };
+      } catch (e) {
+        console.error("[review] failed:", e);
+        return null; // revisão é opcional: falha não bloqueia a geração
+      }
+    };
 
     try {
-      const aiResult = await callAIWithFallback(
-        adminClient,
-        LOVABLE_API_KEY,
-        [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: `Objetivos de aprendizagem:\n${objectives.trim()}` },
-        ]
-      );
-
-      // Log AI usage
-      await logAIUsage(adminClient, caller.id, aiResult, "generate_scenario");
-
-      let parsed;
+      let first;
       try {
-        const jsonMatch = aiResult.content.match(/\{[\s\S]*\}/);
-        if (jsonMatch) parsed = JSON.parse(jsonMatch[0]);
-        else throw new Error("No JSON found");
-      } catch {
-        console.error("Failed to parse AI response:", aiResult.content);
+        first = await generate();
+      } catch (e: any) {
+        if (e?.status) throw e;
+        console.error("Failed to parse AI response:", e);
         return new Response(JSON.stringify({ error: "Erro ao processar resposta da IA. Tente novamente." }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      let { ai, parsed } = first;
+      let quality: { passed: boolean; flags: any[]; regenerated?: boolean } | null = null;
+
+      if (reviewPass) {
+        quality = await review(parsed);
+        if (quality && !quality.passed) {
+          try {
+            const retry = await generate(quality.flags.map((f: any) => `- [${f.check}] ${f.detail}`).join("\n"));
+            const retryQuality = await review(retry.parsed);
+            // Só troca se a nova versão não for pior.
+            if (!retryQuality || retryQuality.passed || retryQuality.flags.length <= quality.flags.length) {
+              ai = retry.ai; parsed = retry.parsed;
+              quality = retryQuality ? { ...retryQuality, regenerated: true } : { passed: false, flags: quality.flags, regenerated: true };
+            }
+          } catch (e) { console.error("[regenerate] failed:", e); }
+        }
       }
 
       await incrementAiQuota(adminClient, institutionId);
 
-      return new Response(JSON.stringify({ scenario: parsed.scenario || "", glossary: parsed.glossary || [], questions: parsed.questions || [] }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({
+        title: parsed.title || "",
+        scenario: parsed.scenario || "",
+        stages: Array.isArray(parsed.stages) ? parsed.stages : [],
+        glossary: parsed.glossary || [],
+        questions: parsed.questions || [],
+        tutor_guide: parsed.tutor_guide || null,
+        coverage: Array.isArray(parsed.coverage) ? parsed.coverage : [],
+        patient_dossier: typeof parsed.patient_dossier === "string" ? parsed.patient_dossier : null,
+        quality_report: quality,
+        problem_type: problemType,
+        model: ai.model,
+      }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     } catch (err: any) {
       return new Response(JSON.stringify({ error: err.message || "Erro ao gerar cenário" }), { status: err.status || 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }

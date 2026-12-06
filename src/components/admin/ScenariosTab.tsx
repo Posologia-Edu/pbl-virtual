@@ -9,7 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "@/hooks/use-toast";
-import { Plus, Pencil, Trash2, FileText, Sparkles, Send, Loader2, Copy } from "lucide-react";
+import { Plus, Pencil, Trash2, FileText, Sparkles, Send, Loader2, Copy, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { PROBLEM_TYPES, DEFAULT_TYPE, DEFAULT_OPTIONS, suggestProblemType, type ProblemTypeId, type GenerationOptions } from "@/data/problemTypes";
 
 interface Props {
   scenarios: any[];
@@ -34,6 +35,15 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
   const [generatingScenario, setGeneratingScenario] = useState(false);
   const [aiGlossary, setAiGlossary] = useState<any[]>([]);
   const [aiQuestions, setAiQuestions] = useState<string[]>([]);
+  const [problemType, setProblemType] = useState<ProblemTypeId>(DEFAULT_TYPE);
+  const [genOptions, setGenOptions] = useState<GenerationOptions>(DEFAULT_OPTIONS);
+  const [aiTutorGuide, setAiTutorGuide] = useState<any | null>(null);
+  const [aiCoverage, setAiCoverage] = useState<any[]>([]);
+  const [aiQuality, setAiQuality] = useState<any | null>(null);
+  const [aiDossier, setAiDossier] = useState<string | null>(null);
+  const [generatedType, setGeneratedType] = useState<ProblemTypeId | null>(null);
+  const suggestedType = suggestProblemType(aiObjectives);
+  const selectedMeta = PROBLEM_TYPES.find((t) => t.id === problemType)!;
 
   const [editingScenario, setEditingScenario] = useState<any | null>(null);
   const [editScenarioTitle, setEditScenarioTitle] = useState("");
@@ -79,6 +89,13 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
       course_id: selectedCourseId || null,
       tutor_glossary: aiGlossary.length > 0 ? aiGlossary : null,
       tutor_questions: aiQuestions.length > 0 ? aiQuestions : null,
+      ...(generatedType ? {
+        problem_type: generatedType,
+        generation_params: genOptions as any,
+        tutor_guide: aiTutorGuide,
+        objective_map: aiCoverage.length > 0 ? aiCoverage : null,
+        patient_dossier: aiDossier,
+      } : {}),
     });
     if (error) {
       toast({ title: "Erro", description: "Falha ao salvar cenário.", variant: "destructive" });
@@ -86,6 +103,8 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
       toast({ title: "Cenário salvo na biblioteca!" });
       setScenarioTitle(""); setScenarioText(""); setScenarioModuleId("");
       setAiGlossary([]); setAiQuestions([]); setAiObjectives("");
+      setAiTutorGuide(null); setAiCoverage([]); setAiQuality(null); setAiDossier(null);
+      setGeneratedType(null);
       onRefresh();
     }
   };
@@ -207,7 +226,7 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
       {/* Create scenario */}
       {!readOnly && (
       <div className="clinical-card p-6">
-        <h3 className="mb-4 text-base font-semibold text-foreground">Criar Cenário Clínico</h3>
+        <h3 className="mb-4 text-base font-semibold text-foreground">Criar Problema</h3>
         <div className="flex gap-2 mb-4">
           <Button variant={scenarioMode === "manual" ? "default" : "outline"} size="sm" onClick={() => setScenarioMode("manual")}>
             <Pencil className="mr-2 h-4 w-4" /> Inserir Manualmente
@@ -241,9 +260,9 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
           {scenarioMode === "manual" ? (
             <>
               <div className="space-y-2">
-                <Label>Texto do Problema / Caso Clínico</Label>
+                <Label>Texto do Problema</Label>
                 <Textarea
-                  placeholder="Cole ou escreva o cenário clínico aqui..."
+                  placeholder="Cole ou escreva o problema aqui..."
                   value={scenarioText}
                   onChange={(e) => setScenarioText(e.target.value)}
                   className="min-h-[200px]"
@@ -265,9 +284,9 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
                 />
               </div>
               <div className="space-y-2">
-                <Label>Possíveis Intervenções</Label>
+                <Label>Perguntas para o tutor</Label>
                 <Textarea
-                  placeholder={"Insira uma intervenção por linha.\n\nEx:\nQuais fatores de risco estão presentes?\nComo os sintomas se relacionam?"}
+                  placeholder={"Insira uma pergunta por linha.\n\nEx:\nQuais fatores de risco estão presentes?\nComo os sintomas se relacionam?"}
                   value={aiQuestions.join("\n")}
                   onChange={(e) => {
                     setAiQuestions(e.target.value.split("\n").filter((l) => l.trim()));
@@ -281,12 +300,114 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
               <div className="space-y-2">
                 <Label>Objetivos de Aprendizagem</Label>
                 <Textarea
-                  placeholder="Liste os objetivos de aprendizagem..."
+                  placeholder="Liste os objetivos de aprendizagem, um por linha..."
                   value={aiObjectives}
                   onChange={(e) => setAiObjectives(e.target.value)}
                   className="min-h-[120px]"
                 />
               </div>
+
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label>Tipo de problema</Label>
+                  {suggestedType && suggestedType !== problemType && (
+                    <button type="button" className="text-xs text-primary underline-offset-2 hover:underline"
+                      onClick={() => { setProblemType(suggestedType); }}>
+                      Sugestão pelos objetivos: {PROBLEM_TYPES.find((t) => t.id === suggestedType)?.name}
+                    </button>
+                  )}
+                </div>
+                <div role="radiogroup" aria-label="Tipo de problema" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {PROBLEM_TYPES.map((t) => (
+                    <button key={t.id} type="button" role="radio" aria-checked={problemType === t.id}
+                      onClick={() => { setProblemType(t.id); }}
+                      className={`rounded-xl border p-3 text-left transition-colors ${problemType === t.id ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border hover:border-primary/50"}`}>
+                      <span className="block text-sm font-medium text-foreground">{t.name}</span>
+                      <span className="block text-xs text-muted-foreground">{t.short}</span>
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground"><strong>Quando usar:</strong> {selectedMeta.useWhen} <strong>Evita:</strong> {selectedMeta.avoid}</p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <div className="space-y-1">
+                  <Label className="text-xs">Nível</Label>
+                  <Select value={genOptions.level} onValueChange={(v) => setGenOptions({ ...genOptions, level: v as GenerationOptions["level"] })}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ciclo_basico">1º-2º ano (básico)</SelectItem>
+                      <SelectItem value="intermediario">3º-4º ano</SelectItem>
+                      <SelectItem value="internato">Internato / estágio</SelectItem>
+                      <SelectItem value="pos">Pós-graduação</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Cenário de prática</Label>
+                  <Select value={genOptions.setting || "auto"} onValueChange={(v) => setGenOptions({ ...genOptions, setting: (v === "auto" ? "" : v) as GenerationOptions["setting"] })}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="auto">Automático</SelectItem>
+                      <SelectItem value="hospital">Hospital</SelectItem>
+                      <SelectItem value="aps">Atenção primária</SelectItem>
+                      <SelectItem value="comunitaria">Farmácia comunitária</SelectItem>
+                      <SelectItem value="laboratorio">Laboratório / pesquisa</SelectItem>
+                      <SelectItem value="gestao">Gestão / serviço</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Abertura</Label>
+                  <Select value={genOptions.openness} onValueChange={(v) => setGenOptions({ ...genOptions, openness: v as GenerationOptions["openness"] })}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="structured">Estruturado</SelectItem>
+                      <SelectItem value="semi">Semiaberto</SelectItem>
+                      <SelectItem value="open">Aberto</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Tamanho</Label>
+                  <Select value={genOptions.length} onValueChange={(v) => setGenOptions({ ...genOptions, length: v as GenerationOptions["length"] })}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="short">Curto (~150 palavras)</SelectItem>
+                      <SelectItem value="medium">Médio (~300)</SelectItem>
+                      <SelectItem value="long">Longo (~500)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                {problemType === "staged" && (
+                  <div className="space-y-1">
+                    <Label className="text-xs">Etapas</Label>
+                    <Select value={String(genOptions.stages > 1 ? genOptions.stages : 3)} onValueChange={(v) => setGenOptions({ ...genOptions, stages: Number(v) })}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="2">2 etapas</SelectItem>
+                        <SelectItem value="3">3 etapas</SelectItem>
+                        <SelectItem value="4">4 etapas</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+              </div>
+              <div className="flex flex-col gap-2 text-sm">
+                {selectedMeta.hasPatient && (
+                  <label className="flex items-center gap-2">
+                    <Checkbox checked={genOptions.extras.includes("patient_dossier")}
+                      onCheckedChange={(c) => setGenOptions({ ...genOptions, extras: c ? [...genOptions.extras, "patient_dossier"] : genOptions.extras.filter((x) => x !== "patient_dossier") })} />
+                    Gerar dossiê oculto do paciente (simulador de IA)
+                  </label>
+                )}
+                <label className="flex items-center gap-2">
+                  <Checkbox checked={genOptions.review_pass}
+                    onCheckedChange={(c) => setGenOptions({ ...genOptions, review_pass: !!c })} />
+                  Revisão automática de qualidade (recomendado)
+                </label>
+              </div>
+
               <Button
                 onClick={async () => {
                   if (!aiObjectives.trim()) return;
@@ -296,8 +417,9 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
                     const selectedCourse = courses.find((c) => c.id === selectedCourseId);
                     const instId = selectedCourse?.institution_id || institutions[0]?.id || null;
 
+                    const opts = { ...genOptions, stages: problemType === "staged" ? (genOptions.stages > 1 ? genOptions.stages : 3) : 1 };
                     const { data, error } = await supabase.functions.invoke("generate-scenario", {
-                      body: { objectives: aiObjectives, institution_id: instId },
+                      body: { objectives: aiObjectives, institution_id: instId, problem_type: problemType, options: opts },
                     });
                     if (error) {
                       // supabase.functions.invoke wraps non-2xx as error; try to parse the body
@@ -308,10 +430,20 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
                     } else if (data?.error) {
                       toast({ title: "Erro", description: data.error, variant: "destructive" });
                     } else {
-                      setScenarioText(data.scenario || "");
+                      const stages: { label: string; text: string }[] = Array.isArray(data.stages) ? data.stages : [];
+                      // Revelação progressiva ainda não existe na sala: as etapas vão marcadas num único texto.
+                      setScenarioText(stages.length > 1
+                        ? stages.map((st, i) => `— ${st.label || `Etapa ${i + 1}`} —\n${st.text}`).join("\n\n")
+                        : (data.scenario || ""));
+                      if (data.title && !scenarioTitle.trim()) setScenarioTitle(data.title);
                       setAiGlossary(data.glossary || []);
                       setAiQuestions(data.questions || []);
-                      toast({ title: "Cenário gerado!", description: "Revise o texto antes de salvar." });
+                      setAiTutorGuide(data.tutor_guide || null);
+                      setAiCoverage(data.coverage || []);
+                      setAiQuality(data.quality_report || null);
+                      setAiDossier(data.patient_dossier || null);
+                      setGeneratedType(problemType);
+                      toast({ title: "Problema gerado!", description: "Revise o texto antes de salvar." });
                     }
                   } catch {
                     toast({ title: "Erro", description: "Falha ao gerar cenário.", variant: "destructive" });
@@ -323,16 +455,73 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
                 {generatingScenario ? (
                   <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Gerando...</>
                 ) : (
-                  <><Sparkles className="mr-2 h-4 w-4" /> Gerar Cenário</>
+                  <><Sparkles className="mr-2 h-4 w-4" /> Gerar Problema</>
                 )}
               </Button>
               {scenarioText && (
                 <div className="space-y-2">
-                  <Label>Cenário Gerado (editável)</Label>
+                  <Label>Problema gerado (editável)</Label>
                   <Textarea value={scenarioText} onChange={(e) => setScenarioText(e.target.value)} className="min-h-[200px]" />
                 </div>
               )}
             </>
+          )}
+
+          {generatedType && aiQuality && (
+            <div className={`rounded-xl border p-4 ${aiQuality.passed ? "border-green-600/30 bg-green-600/5" : "border-amber-500/40 bg-amber-500/5"}`}>
+              <h4 className="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground">
+                {aiQuality.passed ? <CheckCircle2 className="h-4 w-4 text-green-600" /> : <AlertTriangle className="h-4 w-4 text-amber-600" />}
+                Revisão automática{aiQuality.regenerated ? " (texto regenerado uma vez)" : ""}
+              </h4>
+              {(aiQuality.flags || []).length === 0 ? (
+                <p className="text-xs text-foreground/70">Nenhum problema encontrado. A revisão não substitui a conferência do conteúdo técnico por você.</p>
+              ) : (
+                <ul className="list-disc list-inside space-y-1">
+                  {aiQuality.flags.map((f: any, i: number) => (
+                    <li key={i} className="text-xs text-foreground/70"><strong>{f.check}</strong> ({f.severity}): {f.detail}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+          {generatedType && aiCoverage.length > 0 && (
+            <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
+              <h4 className="mb-2 text-sm font-semibold text-primary">🎯 Cobertura dos objetivos</h4>
+              <ul className="space-y-1">
+                {aiCoverage.map((c: any, i: number) => (
+                  <li key={i} className="text-xs text-foreground/70"><strong>Objetivo {c.objective_index}:</strong> {c.where_in_text}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {generatedType && aiTutorGuide && (
+            <details className="rounded-xl border border-primary/20 bg-primary/5 p-4">
+              <summary className="cursor-pointer text-sm font-semibold text-primary">🧭 Guia do tutor (oculto do aluno)</summary>
+              <div className="mt-3 space-y-3 text-xs text-foreground/70">
+                {(aiTutorGuide.expected_learning_issues || []).length > 0 && (
+                  <div><strong>Questões de aprendizagem esperadas</strong>
+                    <ul className="list-disc list-inside">{aiTutorGuide.expected_learning_issues.map((q: any, i: number) => <li key={i}>{q.issue}{q.objective_index ? ` (obj. ${q.objective_index})` : ""}</li>)}</ul></div>
+                )}
+                {(aiTutorGuide.key_cues || []).length > 0 && (
+                  <div><strong>Pistas-chave</strong>
+                    <ul className="list-disc list-inside">{aiTutorGuide.key_cues.map((q: any, i: number) => <li key={i}>{q.cue}: {q.why_it_matters}</li>)}</ul></div>
+                )}
+                {(aiTutorGuide.likely_hypotheses || []).length > 0 && (
+                  <div><strong>Hipóteses prováveis</strong>
+                    <ul className="list-disc list-inside">{aiTutorGuide.likely_hypotheses.map((q: string, i: number) => <li key={i}>{q}</li>)}</ul></div>
+                )}
+                {(aiTutorGuide.pitfalls || []).length > 0 && (
+                  <div><strong>Armadilhas</strong>
+                    <ul className="list-disc list-inside">{aiTutorGuide.pitfalls.map((q: string, i: number) => <li key={i}>{q}</li>)}</ul></div>
+                )}
+              </div>
+            </details>
+          )}
+          {generatedType && aiDossier && (
+            <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
+              <h4 className="mb-2 text-sm font-semibold text-primary">🔒 Dossiê oculto do paciente</h4>
+              <p className="whitespace-pre-wrap text-xs text-foreground/70">{aiDossier}</p>
+            </div>
           )}
 
           {aiGlossary.length > 0 && (
@@ -347,7 +536,7 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
           )}
           {aiQuestions.length > 0 && (
             <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
-              <h4 className="mb-2 text-sm font-semibold text-primary">❓ Possíveis intervenções</h4>
+              <h4 className="mb-2 text-sm font-semibold text-primary">❓ Perguntas para o tutor</h4>
               <ol className="list-decimal list-inside space-y-1">
                 {aiQuestions.map((q: string, i: number) => (
                   <li key={i} className="text-xs text-foreground/70">{q}</li>

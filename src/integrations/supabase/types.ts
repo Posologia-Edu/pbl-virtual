@@ -1322,13 +1322,17 @@ export type Database = {
         Row: {
           content: string
           course_id: string | null
+          generation_params: Json | null
           created_at: string
           id: string
           is_adaptive: boolean
           is_hidden: boolean
           module_id: string | null
+          objective_map: Json | null
           patient_dossier: string | null
+          problem_type: string | null
           title: string
+          tutor_guide: Json | null
           tutor_glossary: Json | null
           tutor_questions: Json | null
           updated_at: string
@@ -1336,13 +1340,17 @@ export type Database = {
         Insert: {
           content?: string
           course_id?: string | null
+          generation_params?: Json | null
           created_at?: string
           id?: string
           is_adaptive?: boolean
           is_hidden?: boolean
           module_id?: string | null
+          objective_map?: Json | null
           patient_dossier?: string | null
+          problem_type?: string | null
           title: string
+          tutor_guide?: Json | null
           tutor_glossary?: Json | null
           tutor_questions?: Json | null
           updated_at?: string
@@ -1350,13 +1358,17 @@ export type Database = {
         Update: {
           content?: string
           course_id?: string | null
+          generation_params?: Json | null
           created_at?: string
           id?: string
           is_adaptive?: boolean
           is_hidden?: boolean
           module_id?: string | null
+          objective_map?: Json | null
           patient_dossier?: string | null
+          problem_type?: string | null
           title?: string
+          tutor_guide?: Json | null
           tutor_glossary?: Json | null
           tutor_questions?: Json | null
           updated_at?: string
