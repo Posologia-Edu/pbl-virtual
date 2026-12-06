@@ -101,6 +101,7 @@ export default function PBLProblemTypes() {
       <div className="pbl-page-shell">
         <aside className="pbl-side-nav" aria-label="Navegação desta página"><div className="pbl-side-nav-title">Nesta página</div><nav>
           <a href="#por-que">Por que escolher um tipo</a>
+          <a href="/como-funciona/metodologia">Metodologia de geração</a>
           <a href="#como-gerar">Como gerar um problema</a>
           <a href="#escolher">Como escolher o tipo</a>
           <a href="#tipos">Os dez tipos</a>
@@ -114,7 +115,7 @@ export default function PBLProblemTypes() {
           <section className="pbl-content-section" id="por-que"><Heading n="01" eyebrow="Ideia central" title="Por que escolher um tipo de problema" />
             <p>Um bom gatilho de PBL deixa o grupo descobrir o que precisa estudar. Quando o texto já traz diagnóstico, dados organizados e uma pergunta final, ele vira um caso para aplicar conhecimento, e não um problema para investigar. A literatura de PBL descreve esses dois métodos como diferentes e trata a abertura do problema como uma escolha de desenho.</p>
             <p>Por isso o gerador pede que você diga <strong>qual tipo de problema</strong> quer a partir dos mesmos objetivos de aprendizagem. Um objetivo de "decidir entre condutas" pede um problema de decisão. Um objetivo de "entender um mecanismo" pede um fenômeno a explicar. Um caso clínico continua disponível, mas passa a ser uma entre várias opções.</p>
-            <Notice tone="blue" icon="i" title="O texto gerado é um rascunho">A IA monta a estrutura e as pistas. Quem confere a correção técnica, o realismo dos números e a adequação à sua turma é você, antes de enviar às salas.</Notice>
+            <Notice tone="blue" icon="i" title="O texto gerado é um rascunho">A IA monta a estrutura e as pistas. Quem confere a correção técnica, o realismo dos números e a adequação à sua turma é você, antes de enviar às salas. Quer saber em que a geração se baseia? Leia a <a href="/como-funciona/metodologia" onClick={(e) => { e.preventDefault(); navigate("/como-funciona/metodologia"); }}>metodologia de geração de problemas</a>.</Notice>
           </section>
 
           <section className="pbl-content-section" id="como-gerar"><Heading n="02" tone="green" eyebrow="Passo a passo" title="Como gerar um problema" />

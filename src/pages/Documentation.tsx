@@ -362,7 +362,7 @@ const adminSections: DocSection[] = [
     path: "Admin → Cenários",
     steps: [
       "Crie manualmente ou clique em Gerar com IA — informe os objetivos de aprendizagem (um por linha) e escolha o tipo de problema: fenômeno a explicar, caso diagnóstico aberto, decisão, incidente, dados e evidência, dilema, política, projeto, comunicação ou caso em etapas.",
-      "Ajuste nível, cenário de prática, abertura e tamanho. Revise o relatório da revisão automática, a cobertura dos objetivos e o guia do tutor antes de salvar. Detalhes em /como-funciona/tipos-de-problema.",
+      "Ajuste nível, cenário de prática, abertura e tamanho. Revise o relatório da revisão automática, a cobertura dos objetivos e o guia do tutor antes de salvar. Detalhes em /como-funciona/tipos-de-problema e a base teórica em /como-funciona/metodologia.",
       "Preencha o Dossiê Oculto do Paciente (usado pelo simulador virtual) e o Glossário do cenário.",
       "Cenários adaptativos: em Admin → Cenários Adaptativos, defina critérios/objetivos alvo e a IA gera variações.",
     ],

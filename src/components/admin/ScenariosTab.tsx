@@ -321,7 +321,13 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
 
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Label>Tipo de problema</Label>
+                  <div className="flex items-center gap-3">
+                    <Label>Tipo de problema</Label>
+                    <a href="/como-funciona/metodologia" target="_blank" rel="noopener noreferrer"
+                      className="text-xs text-primary underline-offset-2 hover:underline">
+                      Como os problemas são gerados
+                    </a>
+                  </div>
                   {suggestedType && suggestedType !== problemType && (
                     <button type="button" className="text-xs text-primary underline-offset-2 hover:underline"
                       onClick={() => { setProblemType(suggestedType); }}>
