@@ -109,7 +109,7 @@ export default function PresentationCommentsPanel({
             Nenhum comentário {filterCurrent ? `no slide ${currentSlide}` : "ainda"}.
           </p>
         ) : visible.map((c: any) => (
-          <div key={c.id} className={`rounded-xl border p-2.5 text-xs space-y-1 ${c.resolved ? "border-emerald-500/30 bg-emerald-500/5 opacity-70" : "border-border bg-background/70"}`}>
+          <div key={c.id} className={`rounded-xl border p-2.5 text-xs space-y-1 ${c.resolved ? "border-emerald-500/30 bg-success/100/5 opacity-70" : "border-border bg-background/70"}`}>
             <div className="flex items-center gap-2">
               <span className="rounded-full bg-primary/15 text-primary text-[10px] px-1.5 py-0.5 font-medium">Slide {c.slide_number}</span>
               <span className="font-medium text-foreground">{(c.profiles as any)?.full_name || "—"}</span>

@@ -226,12 +226,12 @@ export default function ConceptMapPanel({ roomId, sessionId, phase, isProfessor,
           <div className="flex items-center gap-3 font-medium">
             <span>Abertura: {diff.openCount} conceitos</span>
             <span>Fechamento: {diff.closeCount} conceitos</span>
-            <span className={diff.growth >= 0 ? "text-emerald-700" : "text-amber-700"}>
+            <span className={diff.growth >= 0 ? "text-success" : "text-warning"}>
               ({diff.growth >= 0 ? "+" : ""}{diff.growth})
             </span>
           </div>
           {diff.added.length > 0 && (
-            <p className="text-emerald-700">+ Novos: {diff.added.slice(0, 5).join(", ")}{diff.added.length > 5 ? "…" : ""}</p>
+            <p className="text-success">+ Novos: {diff.added.slice(0, 5).join(", ")}{diff.added.length > 5 ? "…" : ""}</p>
           )}
           {diff.removed.length > 0 && (
             <p className="text-muted-foreground">- Removidos: {diff.removed.slice(0, 5).join(", ")}{diff.removed.length > 5 ? "…" : ""}</p>

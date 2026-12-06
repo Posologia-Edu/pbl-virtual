@@ -83,13 +83,13 @@ export default function TimerPanel({ isCoordinator, roomId, timerPhase = "openin
   const phaseLabel = timerPhase === "opening" ? "Abertura · 80 min" : "Fechamento · 110 min";
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex items-center gap-3 rounded-2xl border border-border bg-card/70 px-3 py-1.5">
       <div className="flex flex-col items-end">
         <span className="text-[10px] uppercase tracking-wider text-muted-foreground flex items-center gap-1">
           <TimerIcon className="h-3 w-3" /> {phaseLabel}
         </span>
         <div
-          className={`font-mono text-2xl font-bold tabular-nums transition-opacity ${
+          className={`font-display text-2xl font-bold tabular-nums transition-opacity ${
             isUrgent ? "animate-pulse text-destructive" : running ? "text-primary" : "text-foreground"
           }`}
         >

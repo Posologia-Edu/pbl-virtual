@@ -5,6 +5,8 @@ import Layout from "@/components/Layout";
 import BadgesPanel from "@/components/BadgesPanel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import PageHeader from "@/components/premium/PageHeader";
+import EmptyState from "@/components/premium/EmptyState";
 import {
   GraduationCap, Trophy, BarChart3, BookOpen, MessageSquare,
   Clock, Star, TrendingUp, Target, Users, CheckCircle2,
@@ -81,42 +83,35 @@ export default function StudentDashboard() {
 
   const gradeLabels: Record<string, string> = { A: "Excelente", B: "Bom", C: "Regular", D: "Insatisfatório" };
   const gradeColors: Record<string, string> = {
-    A: "bg-emerald-500", B: "bg-blue-500", C: "bg-amber-500", D: "bg-red-500",
+    A: "bg-success", B: "bg-primary", C: "bg-warning", D: "bg-destructive",
   };
 
   const stats = [
-    { icon: BookOpen, label: "Sessões", value: sessionsCount, color: "text-blue-500" },
-    { icon: MessageSquare, label: "Mensagens", value: chatMessages, color: "text-violet-500" },
-    { icon: Target, label: "Contribuições", value: contributions, color: "text-emerald-500" },
-    { icon: CheckCircle2, label: "Presenças", value: attendance.present, color: "text-teal-500" },
+    { icon: BookOpen, label: "Sessões", value: sessionsCount, color: "text-primary" },
+    { icon: MessageSquare, label: "Mensagens", value: chatMessages, color: "text-primary" },
+    { icon: Target, label: "Contribuições", value: contributions, color: "text-mint" },
+    { icon: CheckCircle2, label: "Presenças", value: attendance.present, color: "text-success" },
   ];
 
   return (
     <Layout>
-      <div className="max-w-5xl mx-auto px-4 py-6 space-y-6">
-        {/* Header */}
-        <div className="flex items-center gap-4">
-          <div className="h-14 w-14 rounded-2xl bg-primary/10 flex items-center justify-center">
-            <GraduationCap className="h-7 w-7 text-primary" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-foreground">
-              Olá, {profile?.full_name?.split(" ")[0] || "Aluno"}! 👋
-            </h1>
-            <p className="text-sm text-muted-foreground">Acompanhe seu progresso e desempenho nas sessões PBL</p>
-          </div>
-        </div>
+      <div className="max-w-5xl mx-auto px-4 py-8 space-y-6">
+        <PageHeader
+          eyebrow={<><GraduationCap className="h-3 w-3" /> Meu painel</>}
+          title={<>Olá, <span className="text-gradient">{profile?.full_name?.split(" ")[0] || "Aluno"}</span></>}
+          description="Acompanhe seu progresso e desempenho nas sessões PBL"
+        />
 
         {/* Quick stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {stats.map((s, i) => (
-            <Card key={i} className="border-border/50">
+            <Card key={i} className="card-premium">
               <CardContent className="p-4 flex items-center gap-3">
-                <div className={`h-10 w-10 rounded-xl bg-muted flex items-center justify-center ${s.color}`}>
+                <div className={`h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center ${s.color}`}>
                   <s.icon className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold">{s.value}</p>
+                  <p className="font-display text-2xl font-semibold text-foreground">{s.value}</p>
                   <p className="text-xs text-muted-foreground">{s.label}</p>
                 </div>
               </CardContent>
@@ -126,9 +121,9 @@ export default function StudentDashboard() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Performance overview */}
-          <Card>
+          <Card className="card-premium">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base flex items-center gap-2">
+              <CardTitle className="font-display text-base flex items-center gap-2">
                 <BarChart3 className="h-4 w-4 text-primary" />
                 Desempenho Geral
               </CardTitle>
@@ -138,11 +133,11 @@ export default function StudentDashboard() {
                 <>
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-3xl font-bold">{overallScore}</p>
+                      <p className="font-display text-3xl font-semibold text-foreground">{overallScore}</p>
                       <p className="text-xs text-muted-foreground">Nota média (0-10)</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-lg font-semibold text-emerald-600">{aPercent}%</p>
+                      <p className="font-display text-lg font-semibold text-success">{aPercent}%</p>
                       <p className="text-xs text-muted-foreground">Avaliações "Excelente"</p>
                     </div>
                   </div>
@@ -162,18 +157,15 @@ export default function StudentDashboard() {
                   </div>
                 </>
               ) : (
-                <div className="flex flex-col items-center py-6 text-center text-muted-foreground">
-                  <BarChart3 className="h-8 w-8 mb-2 opacity-30" />
-                  <p className="text-sm">Nenhuma avaliação registrada ainda.</p>
-                </div>
+                <EmptyState compact icon={BarChart3} title="Nenhuma avaliação registrada ainda." description="Suas notas aparecerão aqui após as primeiras sessões." />
               )}
             </CardContent>
           </Card>
 
           {/* Peer evaluation summary */}
-          <Card>
+          <Card className="card-premium">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base flex items-center gap-2">
+              <CardTitle className="font-display text-base flex items-center gap-2">
                 <Users className="h-4 w-4 text-primary" />
                 Avaliação por Pares
               </CardTitle>
@@ -199,19 +191,16 @@ export default function StudentDashboard() {
                   </p>
                 </div>
               ) : (
-                <div className="flex flex-col items-center py-6 text-center text-muted-foreground">
-                  <Users className="h-8 w-8 mb-2 opacity-30" />
-                  <p className="text-sm">Nenhuma avaliação por pares recebida.</p>
-                </div>
+                <EmptyState compact icon={Users} title="Nenhuma avaliação por pares recebida." />
               )}
             </CardContent>
           </Card>
         </div>
 
         {/* Salas ativas */}
-        <Card>
+        <Card className="card-premium">
           <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2">
+            <CardTitle className="font-display text-base flex items-center gap-2">
               <BookOpen className="h-4 w-4 text-primary" />
               Minhas Salas Ativas
             </CardTitle>
@@ -220,29 +209,30 @@ export default function StudentDashboard() {
             {rooms.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {rooms.map((room) => (
-                  <div key={room.id} className="rounded-xl border border-border p-3 hover:bg-muted/30 transition-colors">
-                    <p className="font-medium text-sm">{room.name}</p>
+                  <div key={room.id} className="card-premium p-4">
+                    <p className="font-display font-medium text-sm text-foreground">{room.name}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">
                       {(room.groups as any)?.name || "Grupo"}
                     </p>
-                    <div className="flex items-center gap-2 mt-2">
+                    <div className="mt-3 space-y-1.5">
                       <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
-                        Passo {room.current_step || 0}
+                        Passo {room.current_step || 0} de 7
                       </span>
+                      <Progress value={Math.min(((room.current_step || 0) / 7) * 100, 100)} className="h-1.5" aria-label="Progresso da sala" />
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground text-center py-4">Nenhuma sala ativa no momento.</p>
+              <EmptyState compact icon={BookOpen} title="Nenhuma sala ativa no momento." description="Quando seu professor abrir uma sala, ela aparece aqui." />
             )}
           </CardContent>
         </Card>
 
         {/* Badges */}
-        <Card>
+        <Card className="card-premium">
           <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2">
+            <CardTitle className="font-display text-base flex items-center gap-2">
               <Trophy className="h-4 w-4 text-primary" />
               Minhas Conquistas
             </CardTitle>

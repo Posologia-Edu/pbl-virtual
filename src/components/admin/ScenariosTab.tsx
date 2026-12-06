@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import EmptyState from "@/components/premium/EmptyState";
 import { toast } from "@/hooks/use-toast";
 import { Plus, Pencil, Trash2, FileText, Sparkles, Send, Loader2, Copy, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { PROBLEM_TYPES, DEFAULT_TYPE, DEFAULT_OPTIONS, suggestProblemType, joinStages, type ScenarioStage, type ProblemTypeId, type GenerationOptions } from "@/data/problemTypes";
@@ -226,19 +227,19 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
 
   if (!selectedCourseId) {
     return (
-      <div className="rounded-2xl border border-dashed border-border bg-muted/30 p-10 text-center">
-        <FileText className="mx-auto mb-3 h-8 w-8 text-muted-foreground/50" />
-        <p className="text-sm text-muted-foreground">Selecione uma instituição e curso acima para gerenciar os cenários.</p>
-      </div>
+      <EmptyState icon={FileText} title="Selecione um curso" description="Escolha uma instituição e um curso acima para gerenciar os cenários." />
     );
   }
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="max-w-4xl space-y-8">
       {/* Create scenario */}
       {!readOnly && (
-      <div className="clinical-card p-6">
-        <h3 className="mb-4 text-base font-semibold text-foreground">Criar Problema</h3>
+      <div className="card-premium p-6">
+        <div className="mb-4 flex items-center gap-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary"><Plus className="h-4 w-4" /></div>
+          <h3 className="font-display text-lg font-semibold text-foreground">Criar Problema</h3>
+        </div>
         <div className="flex gap-2 mb-4">
           <Button variant={scenarioMode === "manual" ? "default" : "outline"} size="sm" onClick={() => setScenarioMode("manual")}>
             <Pencil className="mr-2 h-4 w-4" /> Inserir Manualmente
@@ -485,9 +486,9 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
           )}
 
           {generatedType && aiQuality && (
-            <div className={`rounded-xl border p-4 ${aiQuality.passed ? "border-green-600/30 bg-green-600/5" : "border-amber-500/40 bg-amber-500/5"}`}>
+            <div className={`rounded-xl border p-4 ${aiQuality.passed ? "border-success/30 bg-success/10" : "border-warning/40 bg-warning/10"}`}>
               <h4 className="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground">
-                {aiQuality.passed ? <CheckCircle2 className="h-4 w-4 text-green-600" /> : <AlertTriangle className="h-4 w-4 text-amber-600" />}
+                {aiQuality.passed ? <CheckCircle2 className="h-4 w-4 text-success" /> : <AlertTriangle className="h-4 w-4 text-warning" />}
                 Revisão automática{aiQuality.regenerated ? " (texto regenerado uma vez)" : ""}
               </h4>
               {(aiQuality.flags || []).length === 0 ? (
@@ -571,46 +572,46 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
 
       {/* Scenario library */}
       <div>
-        <h3 className="mb-4 text-base font-semibold text-foreground">
-          Biblioteca de Cenários <span className="ml-2 text-xs font-normal text-muted-foreground">({filteredScenarios.length})</span>
-        </h3>
+        <div className="mb-4 flex items-center gap-2">
+          <h3 className="font-display text-lg font-semibold text-foreground">Biblioteca de Cenários</h3>
+          <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">{filteredScenarios.length}</span>
+        </div>
         {filteredScenarios.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border bg-muted/30 p-10 text-center">
-            <FileText className="mx-auto mb-3 h-8 w-8 text-muted-foreground/50" />
-            <p className="text-sm text-muted-foreground">Nenhum cenário neste curso</p>
-          </div>
+          <EmptyState icon={FileText} title="Nenhum cenário neste curso" description="Crie um problema manualmente ou gere um com IA no formulário acima." />
         ) : (
           <div className="space-y-3">
             {filteredScenarios.map((s) => (
-              <div key={s.id} className="rounded-2xl border border-border bg-card p-5 shadow-sm transition-all hover:shadow-md">
+              <div key={s.id} className="card-premium p-5">
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-foreground">{s.title}</p>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {(s.modules as any)?.name ? <span className="text-primary">{(s.modules as any).name}</span> : "Sem módulo"}
-                      {" · "}{s.content.length} caracteres
-                      {s.tutor_glossary && " · Com glossário"}
-                      {s.tutor_questions && " · Com perguntas"}
-                    </p>
+                    <p className="font-display text-base font-semibold text-foreground">{s.title}</p>
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+                      <span className="rounded-full bg-primary/10 px-2.5 py-0.5 font-medium text-primary">
+                        {(s.modules as any)?.name ? (s.modules as any).name : "Sem módulo"}
+                      </span>
+                      <span className="rounded-full bg-muted px-2.5 py-0.5 text-muted-foreground">{s.content.length} caracteres</span>
+                      {s.tutor_glossary && <span className="rounded-full bg-success/10 px-2.5 py-0.5 text-success">Glossário</span>}
+                      {s.tutor_questions && <span className="rounded-full bg-success/10 px-2.5 py-0.5 text-success">Perguntas</span>}
+                    </div>
                     <p className="text-xs text-muted-foreground/70 mt-2 line-clamp-2">{s.content}</p>
                   </div>
                   {!readOnly && (
                   <div className="flex shrink-0 gap-1">
                     <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary"
-                      title="Copiar para outro curso"
+                      title="Copiar para outro curso" aria-label="Copiar para outro curso"
                       onClick={() => { setCopyingScenario(s); setCopyTargetCourseId(""); setCopyTargetModuleId(""); }}>
                       <Copy className="h-3.5 w-3.5" />
                     </Button>
                     <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary"
-                      title="Liberar para turmas"
+                      title="Liberar para turmas" aria-label="Liberar para turmas"
                       onClick={() => setReleaseScenarioId(s.id)}>
                       <Send className="h-3.5 w-3.5" />
                     </Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary"
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary" aria-label="Editar cenário"
                       onClick={() => { setEditingScenario(s); setEditScenarioTitle(s.title); setEditScenarioContent(s.content); setEditScenarioModuleId(s.module_id || ""); setEditPatientDossier(s.patient_dossier || ""); }}>
                       <Pencil className="h-3.5 w-3.5" />
                     </Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" aria-label="Excluir cenário"
                       onClick={() => deleteScenario(s.id, s.title)}>
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>

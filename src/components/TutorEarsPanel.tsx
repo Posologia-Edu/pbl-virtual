@@ -313,8 +313,8 @@ export default function TutorEarsPanel({ roomId, sessionId, isCoordinator, isPro
 function StatusBadge({ status }: { status: string }) {
   const map: Record<string, { label: string; cls: string }> = {
     pending: { label: "Pendente", cls: "bg-muted text-muted-foreground" },
-    processing: { label: "Processando", cls: "bg-amber-500/15 text-amber-700 dark:text-amber-300" },
-    ready: { label: "Pronto", cls: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
+    processing: { label: "Processando", cls: "bg-warning/100/15 text-warning dark:text-amber-300" },
+    ready: { label: "Pronto", cls: "bg-success/100/15 text-success dark:text-emerald-300" },
     failed: { label: "Falha", cls: "bg-destructive/15 text-destructive" },
   };
   const m = map[status] || map.pending;

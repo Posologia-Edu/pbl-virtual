@@ -243,10 +243,10 @@ export default function ObjectivesKanbanPanel({ roomId, sessionId, isProfessor, 
       {/* Predetermined objectives — professor only */}
       {isProfessor && predetermined.length > 0 && (
         <Collapsible open={showPredetermined} onOpenChange={setShowPredetermined}>
-          <div className="clinical-card p-5 border-amber-500/30 bg-amber-500/5">
+          <div className="clinical-card p-5 border-amber-500/30 bg-warning/100/5">
             <CollapsibleTrigger className="flex items-center gap-2 w-full text-left">
-              {showPredetermined ? <ChevronDown className="h-4 w-4 text-amber-700" /> : <ChevronRight className="h-4 w-4 text-amber-700" />}
-              <ShieldCheck className="h-5 w-5 text-amber-700" />
+              {showPredetermined ? <ChevronDown className="h-4 w-4 text-warning" /> : <ChevronRight className="h-4 w-4 text-warning" />}
+              <ShieldCheck className="h-5 w-5 text-warning" />
               <h3 className="text-base font-semibold text-foreground flex-1">Objetivos pré-determinados (somente tutor)</h3>
               <span className="text-[11px] text-muted-foreground">{predetermined.length}</span>
             </CollapsibleTrigger>
@@ -256,7 +256,7 @@ export default function ObjectivesKanbanPanel({ roomId, sessionId, isProfessor, 
               </p>
               {predetermined.map((p: any) => (
                 <div key={p.id} className="rounded-lg bg-background/70 px-3 py-2 text-sm flex items-start gap-2">
-                  {p.is_essential && <span className="text-[10px] font-bold uppercase text-amber-700 mt-0.5">★</span>}
+                  {p.is_essential && <span className="text-[10px] font-bold uppercase text-warning mt-0.5">★</span>}
                   <span className="flex-1 text-foreground/90">{p.content}</span>
                 </div>
               ))}

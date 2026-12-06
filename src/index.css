@@ -3,94 +3,117 @@
 @tailwind utilities;
 
 @layer base {
+  /* ============================================================
+     Tema claro "Marfim": fundo marfim, tinta azul-marinho, roxo
+     institucional. Usado quando o usuário escolhe o modo claro.
+     ============================================================ */
   :root {
-    --background: 210 20% 98%;
-    --foreground: 215 28% 17%;
+    --background: 40 25% 96%;
+    --foreground: 222 47% 11%;
 
     --card: 0 0% 100%;
-    --card-foreground: 215 28% 17%;
+    --card-foreground: 222 47% 11%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 215 28% 17%;
+    --popover-foreground: 222 47% 11%;
 
-    --primary: 213 60% 42%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 258 49% 48%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 214 20% 92%;
-    --secondary-foreground: 215 28% 17%;
+    --secondary: 40 18% 91%;
+    --secondary-foreground: 222 47% 11%;
 
-    --muted: 214 18% 94%;
-    --muted-foreground: 215 14% 46%;
+    --muted: 40 16% 92%;
+    --muted-foreground: 220 14% 40%;
 
-    --accent: 210 76% 52%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 258 60% 95%;
+    --accent-foreground: 258 49% 32%;
 
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 72% 48%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 214 20% 88%;
-    --input: 214 20% 88%;
-    --ring: 213 60% 42%;
+    --border: 40 14% 86%;
+    --input: 40 14% 84%;
+    --ring: 258 49% 48%;
 
-    --radius: 0.75rem;
+    --radius: 0.875rem;
 
-    --sidebar-background: 215 28% 14%;
-    --sidebar-foreground: 214 18% 82%;
-    --sidebar-primary: 210 76% 60%;
+    --mint: 172 66% 32%;
+    --success: 152 60% 32%;
+    --warning: 36 90% 40%;
+    --glow: 258 80% 60%;
+
+    --sidebar-background: 222 55% 11%;
+    --sidebar-foreground: 220 25% 82%;
+    --sidebar-primary: 258 70% 70%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 215 25% 20%;
-    --sidebar-accent-foreground: 214 18% 90%;
-    --sidebar-border: 215 20% 22%;
-    --sidebar-ring: 210 76% 52%;
+    --sidebar-accent: 222 40% 18%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 222 35% 20%;
+    --sidebar-ring: 258 70% 70%;
 
-    --clinical-surface: 210 25% 96%;
-    --clinical-highlight: 210 76% 95%;
-    --clinical-success: 152 60% 42%;
-    --clinical-warning: 38 92% 50%;
+    --clinical-surface: 40 20% 94%;
+    --clinical-highlight: 258 60% 95%;
+    --clinical-success: 152 60% 36%;
+    --clinical-warning: 36 90% 44%;
+
+    --shadow-color: 222 47% 11%;
   }
 
+  /* ============================================================
+     Tema "Meia-noite" (padrão): superfícies profundas, brilho
+     controlado, roxo institucional e acento menta.
+     ============================================================ */
   .dark {
-    --background: 215 28% 8%;
-    --foreground: 210 40% 96%;
+    --background: 224 52% 8%;
+    --foreground: 218 62% 96%;
 
-    --card: 215 28% 11%;
-    --card-foreground: 210 40% 96%;
+    --card: 222 43% 12%;
+    --card-foreground: 218 62% 96%;
 
-    --popover: 215 28% 11%;
-    --popover-foreground: 210 40% 96%;
+    --popover: 222 45% 11%;
+    --popover-foreground: 218 62% 96%;
 
-    --primary: 210 76% 55%;
-    --primary-foreground: 215 28% 8%;
+    --primary: 256 62% 62%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 215 25% 18%;
-    --secondary-foreground: 210 40% 96%;
+    --secondary: 222 32% 17%;
+    --secondary-foreground: 218 62% 96%;
 
-    --muted: 215 25% 18%;
-    --muted-foreground: 215 14% 60%;
+    --muted: 222 34% 15%;
+    --muted-foreground: 220 27% 70%;
 
-    --accent: 210 76% 52%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 256 34% 21%;
+    --accent-foreground: 218 62% 96%;
 
-    --destructive: 0 62% 30%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 70% 52%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 215 25% 20%;
-    --input: 215 25% 20%;
-    --ring: 210 76% 55%;
+    --border: 222 36% 21%;
+    --input: 222 36% 24%;
+    --ring: 256 70% 70%;
 
-    --sidebar-background: 215 28% 6%;
-    --sidebar-foreground: 214 18% 75%;
-    --sidebar-primary: 210 76% 55%;
+    --mint: 168 78% 66%;
+    --success: 152 60% 52%;
+    --warning: 38 92% 58%;
+    --glow: 256 85% 65%;
+
+    --sidebar-background: 224 55% 5%;
+    --sidebar-foreground: 220 30% 82%;
+    --sidebar-primary: 256 70% 70%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 215 25% 14%;
-    --sidebar-accent-foreground: 214 18% 85%;
-    --sidebar-border: 215 20% 14%;
-    --sidebar-ring: 210 76% 52%;
+    --sidebar-accent: 256 34% 17%;
+    --sidebar-accent-foreground: 218 62% 96%;
+    --sidebar-border: 222 36% 13%;
+    --sidebar-ring: 256 70% 70%;
 
-    --clinical-surface: 215 25% 12%;
-    --clinical-highlight: 210 40% 18%;
-    --clinical-success: 152 50% 35%;
-    --clinical-warning: 38 80% 45%;
+    --clinical-surface: 222 40% 13%;
+    --clinical-highlight: 256 34% 20%;
+    --clinical-success: 152 55% 45%;
+    --clinical-warning: 38 85% 55%;
+
+    --shadow-color: 0 0% 0%;
+    color-scheme: dark;
   }
 }
 
@@ -99,19 +122,73 @@
     @apply border-border;
   }
 
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
   body {
     @apply bg-background text-foreground antialiased;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-feature-settings: 'cv11', 'ss01';
+    background-image:
+      radial-gradient(60rem 28rem at 85% -8rem, hsl(var(--glow) / 0.10), transparent 70%),
+      radial-gradient(44rem 24rem at -6% 0%, hsl(var(--mint) / 0.05), transparent 70%);
+    background-repeat: no-repeat;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+    letter-spacing: -0.015em;
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.35);
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
+/* ------------------------------------------------------------------
+   Camada de compatibilidade: telas antigas usam cores fixas
+   (bg-white, text-slate-*). No tema escuro elas são remapeadas
+   para os tokens, para nada ficar "claro demais" ou ilegível.
+   ------------------------------------------------------------------ */
+.dark .bg-white,
+.dark [class*="bg-white/"] { background-color: hsl(var(--card)); }
+.dark .bg-slate-50,
+.dark .bg-slate-100 { background-color: hsl(var(--muted)); }
+.dark .bg-slate-200,
+.dark .bg-slate-300 { background-color: hsl(var(--secondary)); }
+.dark .text-slate-900,
+.dark .text-slate-800,
+.dark .text-slate-700 { color: hsl(var(--foreground)); }
+.dark .text-slate-600,
+.dark .text-slate-500 { color: hsl(var(--muted-foreground)); }
+.dark .text-slate-400,
+.dark .text-slate-300 { color: hsl(var(--muted-foreground) / 0.85); }
+.dark .border-slate-100,
+.dark .border-slate-200 { border-color: hsl(var(--border)); }
+
 @layer utilities {
   .clinical-card {
-    @apply bg-card rounded-2xl border border-border/60 shadow-sm;
+    @apply bg-card rounded-2xl border border-border/60 shadow-soft;
   }
 
   .clinical-card-elevated {
-    @apply bg-card rounded-2xl border border-border/40 shadow-md;
+    @apply bg-card rounded-2xl border border-border/50 shadow-elevated;
   }
 
   .clinical-surface {
@@ -120,6 +197,46 @@
 
   .clinical-highlight {
     background-color: hsl(var(--clinical-highlight));
+  }
+
+  /* Cartão premium: borda luminosa sutil e elevação ao passar o mouse */
+  .card-premium {
+    @apply relative rounded-2xl border border-border/60 bg-card shadow-soft transition-all duration-200 ease-out;
+  }
+  .card-premium:hover {
+    @apply -translate-y-0.5 border-primary/40 shadow-elevated;
+  }
+
+  .surface-glass {
+    background: hsl(var(--card) / 0.65);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+  }
+
+  .text-gradient {
+    background-image: linear-gradient(100deg, hsl(var(--primary)) 0%, hsl(var(--mint)) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .bg-grid {
+    background-image:
+      linear-gradient(hsl(var(--border) / 0.5) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(var(--border) / 0.5) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+  }
+
+  .shimmer {
+    background: linear-gradient(90deg, hsl(var(--muted)) 0%, hsl(var(--secondary)) 50%, hsl(var(--muted)) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.6s linear infinite;
+  }
+
+  .kbd {
+    @apply inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-border bg-muted px-1.5 font-sans text-[10px] font-medium text-muted-foreground;
   }
 
   .scrollbar-thin {

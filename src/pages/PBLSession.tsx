@@ -33,7 +33,7 @@ import {
   BookOpen, List, HelpCircle, Brain, Target, FileText,
   Send, Plus, Trash2, Eye, EyeOff,
   ClipboardList, MessageSquare, ArrowLeft, Users, Timer, PenTool,
-  Layers, History, ArrowRight, UserCheck, Bot, MapPin, CheckCircle2, Ear, Network, Stethoscope,
+  Layers, History, ArrowRight, UserCheck, Bot, MapPin, CheckCircle2, Check, Ear, Network, Stethoscope,
 } from "lucide-react";
 
 
@@ -565,7 +565,7 @@ export default function PBLSession() {
       {/* Step sidebar */}
       <aside className="flex w-56 flex-col border-r border-border bg-card">
         <div className="flex h-14 items-center gap-2 border-b border-border px-4">
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => navigate("/dashboard")}>
+          <Button variant="ghost" size="icon" aria-label="Voltar ao painel" className="h-8 w-8" onClick={() => navigate("/dashboard")}>
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div className="min-w-0 flex-1">
@@ -732,7 +732,7 @@ export default function PBLSession() {
                 }`}
               >
                 <Stethoscope className="h-4 w-4" /> Entrevistar Paciente
-                {interviewActive && <span className="ml-auto h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />}
+                {interviewActive && <span className="ml-auto h-2 w-2 rounded-full bg-success animate-pulse" />}
               </button>
             );
           })()}
@@ -755,23 +755,73 @@ export default function PBLSession() {
       {/* Main content */}
       <div className="flex flex-1 flex-col min-h-0">
         {/* Top bar */}
-        <header className="flex h-14 items-center justify-between border-b border-border px-6">
-          <div className="flex items-center gap-2">
-            {currentStepInfo && <currentStepInfo.icon className="h-4 w-4 text-primary" />}
-            <h2 className="text-base font-semibold text-foreground">
+        <header className="flex min-h-14 items-center justify-between gap-3 border-b border-border surface-glass px-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5">
+            {currentStepInfo && (
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20">
+                <currentStepInfo.icon className="h-4 w-4" />
+              </span>
+            )}
+            <h2 className="truncate font-display text-base font-semibold text-foreground">
               {isViewingHistory ? `📖 ${historySession?.label} — ` : ""}
               Passo {isViewingHistory ? historyStep : activeStep} — {currentStepInfo?.label}
             </h2>
-            {isViewingHistory && (
-              <span className="rounded-full bg-[hsl(var(--clinical-warning))]/10 px-2 py-0.5 text-[10px] font-medium text-[hsl(var(--clinical-warning))]">
+            {isViewingHistory ? (
+              <span className="shrink-0 rounded-full bg-[hsl(var(--clinical-warning))]/10 px-2 py-0.5 text-[10px] font-medium text-[hsl(var(--clinical-warning))]">
                 Somente leitura
+              </span>
+            ) : (
+              <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-success/30 bg-success/10 px-2 py-0.5 text-[10px] font-medium text-success sm:inline-flex">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-success" /> Ao vivo
               </span>
             )}
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex shrink-0 items-center gap-4">
             {!isViewingHistory && <TimerPanel isCoordinator={isCoordinator} roomId={roomId!} timerPhase={(activeSession?.timer_phase as any) || (activeStep === 7 ? "closing" : "opening")} />}
           </div>
         </header>
+
+        {/* Phase stepper */}
+        <nav aria-label="Passos do PBL" className="border-b border-border bg-card/40 px-4 py-3 sm:px-6">
+          <ol className="flex items-center gap-0 overflow-x-auto scrollbar-thin pb-1">
+            {PBL_STEPS.map((step, idx) => {
+              const current = isViewingHistory ? historyStep : activeStep;
+              const done = step.id < current;
+              const isCurrent = step.id === current;
+              const clickable = isProfessor || isViewingHistory;
+              return (
+                <li key={step.id} className="flex shrink-0 items-center">
+                  <button
+                    type="button"
+                    disabled={!clickable}
+                    onClick={() => clickable && updateStep(step.id)}
+                    aria-current={isCurrent ? "step" : undefined}
+                    title={step.label}
+                    className={`group flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-xs transition-all ${
+                      isCurrent ? "bg-primary/10 font-medium text-foreground" : "text-muted-foreground"
+                    } ${clickable ? "hover:bg-secondary" : "cursor-default"}`}
+                  >
+                    <span
+                      className={`flex h-7 w-7 items-center justify-center rounded-full border text-[11px] font-semibold transition-all ${
+                        done
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : isCurrent
+                            ? "border-primary bg-primary text-primary-foreground shadow-glow ring-4 ring-primary/20"
+                            : "border-border bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      {done ? <Check className="h-3.5 w-3.5" /> : step.id}
+                    </span>
+                    <span className={`${isCurrent ? "inline" : "hidden lg:inline"} max-w-[8rem] truncate`}>{step.label}</span>
+                  </button>
+                  {idx < PBL_STEPS.length - 1 && (
+                    <span className={`mx-1 h-0.5 w-4 shrink-0 rounded-full sm:w-6 ${done ? "bg-primary" : "bg-border"}`} />
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
 
         <div className="flex flex-1 min-h-0">
           {/* Step content */}

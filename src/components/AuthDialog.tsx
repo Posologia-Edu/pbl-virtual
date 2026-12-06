@@ -9,7 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
-import { GraduationCap, Mail, Lock, User, BookOpen, ShieldCheck } from "lucide-react";
+import { GraduationCap, Mail, Lock, User, BookOpen, ShieldCheck, Loader2 } from "lucide-react";
 
 function ForgotPasswordLink({ email, label }: { email: string; label?: string }) {
   const [sending, setSending] = useState(false);
@@ -37,7 +37,7 @@ function ForgotPasswordLink({ email, label }: { email: string; label?: string })
       type="button"
       onClick={handleForgot}
       disabled={sending}
-      className="text-xs text-primary hover:underline disabled:opacity-50"
+      className="rounded text-xs text-primary hover:underline disabled:opacity-50"
     >
       {sending ? t("auth.sending") : label || t("auth.forgotPassword")}
     </button>
@@ -208,23 +208,24 @@ export default function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md p-0 gap-0 rounded-2xl overflow-hidden border-none bg-background/95 backdrop-blur-xl shadow-2xl">
+      <DialogContent className="sm:max-w-md p-0 gap-0 rounded-2xl overflow-hidden border border-border/70 bg-card shadow-elevated">
         <DialogTitle className="sr-only">{t("auth.title")}</DialogTitle>
 
         {/* Header */}
-        <div className="text-center pt-8 pb-4 px-6">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary">
+        <div className="relative overflow-hidden text-center pt-8 pb-4 px-6">
+          <div aria-hidden="true" className="pointer-events-none absolute -top-16 left-1/2 h-40 w-72 -translate-x-1/2 rounded-full bg-primary/30 blur-3xl" />
+          <div className="relative mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary shadow-glow">
             <GraduationCap className="h-6 w-6 text-primary-foreground" />
           </div>
-          <h2 className="text-xl font-bold text-foreground">{t("auth.title")}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{t("auth.subtitle")}</p>
+          <h2 className="relative font-display text-xl font-bold text-foreground">{t("auth.title")}</h2>
+          <p className="relative mt-1 text-sm text-muted-foreground">{t("auth.subtitle")}</p>
         </div>
 
         {/* Google Login */}
         <div className="px-6 pb-2">
           <Button
             variant="outline"
-            className="w-full h-11 rounded-xl font-medium gap-3 border-border/60 hover:bg-muted/50"
+            className="w-full h-11 rounded-xl font-medium gap-3 border-border hover:bg-muted"
             onClick={handleGoogleLogin}
           >
             <svg className="h-5 w-5" viewBox="0 0 24 24">
@@ -242,7 +243,7 @@ export default function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
               <span className="w-full border-t border-border/40" />
             </div>
             <div className="relative flex justify-center text-xs">
-              <span className="bg-background/95 px-3 text-muted-foreground">{t("auth.orContinueWith")}</span>
+              <span className="bg-card px-3 text-muted-foreground">{t("auth.orContinueWith")}</span>
             </div>
           </div>
         </div>
@@ -285,8 +286,8 @@ export default function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
                         value={studentEmail} onChange={(e) => setStudentEmail(e.target.value)} required />
                     </div>
                   </div>
-                  <Button type="submit" className="w-full" disabled={loading}>
-                    {loading ? t("auth.sendingCode") : t("auth.sendCode")}
+                  <Button type="submit" className="w-full" disabled={loading} aria-busy={loading}>
+                    {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{loading ? t("auth.sendingCode") : t("auth.sendCode")}
                   </Button>
                 </form>
               ) : (
@@ -298,8 +299,8 @@ export default function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
                       className="text-center text-lg tracking-[0.5em]"
                       value={studentCode} onChange={(e) => setStudentCode(e.target.value.replace(/\D/g, "").slice(0, 6))} required />
                   </div>
-                  <Button type="submit" className="w-full" disabled={loading || studentCode.length !== 6}>
-                    {loading ? t("auth.verifyingCode") : t("auth.confirmCode")}
+                  <Button type="submit" className="w-full" disabled={loading || studentCode.length !== 6} aria-busy={loading}>
+                    {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{loading ? t("auth.verifyingCode") : t("auth.confirmCode")}
                   </Button>
                   <div className="flex items-center justify-between pt-1">
                     <button type="button" className="text-xs text-muted-foreground hover:underline"
@@ -335,8 +336,8 @@ export default function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
                         value={professorEmail} onChange={(e) => setProfessorEmail(e.target.value)} required />
                     </div>
                   </div>
-                  <Button type="submit" className="w-full" disabled={loading}>
-                    {loading ? t("auth.sendingCode") : t("auth.sendCode")}
+                  <Button type="submit" className="w-full" disabled={loading} aria-busy={loading}>
+                    {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{loading ? t("auth.sendingCode") : t("auth.sendCode")}
                   </Button>
                 </form>
               ) : (
@@ -348,8 +349,8 @@ export default function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
                       className="text-center text-lg tracking-[0.5em]"
                       value={professorCode} onChange={(e) => setProfessorCode(e.target.value.replace(/\D/g, "").slice(0, 6))} required />
                   </div>
-                  <Button type="submit" className="w-full" disabled={loading || professorCode.length !== 6}>
-                    {loading ? t("auth.verifyingCode") : t("auth.confirmCode")}
+                  <Button type="submit" className="w-full" disabled={loading || professorCode.length !== 6} aria-busy={loading}>
+                    {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{loading ? t("auth.verifyingCode") : t("auth.confirmCode")}
                   </Button>
                   <div className="flex items-center justify-between pt-1">
                     <button type="button" className="text-xs text-muted-foreground hover:underline"
@@ -384,8 +385,8 @@ export default function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
                       value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)} required />
                   </div>
                 </div>
-                <Button type="submit" className="w-full" disabled={loading}>
-                  {loading ? t("auth.loading") : t("auth.enterAsAdmin")}
+                <Button type="submit" className="w-full" disabled={loading} aria-busy={loading}>
+                  {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{loading ? t("auth.loading") : t("auth.enterAsAdmin")}
                 </Button>
                 <div className="text-center pt-1">
                   <ForgotPasswordLink email={adminEmail} />

@@ -49,9 +49,9 @@ export default function ArguitionCardPanel({ sessionId, roomId, presentationId }
   };
 
   return (
-    <div className="clinical-card p-5 border-purple-500/30 bg-purple-500/5">
+    <div className="clinical-card p-5 border-purple-500/30 bg-primary/100/5">
       <div className="flex items-center gap-2 mb-2">
-        <Brain className="h-5 w-5 text-purple-700" />
+        <Brain className="h-5 w-5 text-primary" />
         <h3 className="text-base font-semibold text-foreground flex-1">Card de Arguição IA <span className="text-[10px] font-normal text-muted-foreground">(somente tutor)</span></h3>
         <Button size="sm" variant="outline" onClick={generate} disabled={generating || !presentationId}>
           {generating ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : card ? <RefreshCw className="h-3.5 w-3.5 mr-1" /> : <Sparkles className="h-3.5 w-3.5 mr-1" />}
@@ -69,7 +69,7 @@ export default function ArguitionCardPanel({ sessionId, roomId, presentationId }
         <div className="space-y-3">
           {card.coverage_summary && (
             <div className="rounded-lg bg-background/70 p-3 text-xs text-foreground/90 whitespace-pre-wrap leading-relaxed">
-              <span className="font-semibold text-purple-700">Cobertura: </span>
+              <span className="font-semibold text-primary">Cobertura: </span>
               {card.coverage_summary}
             </div>
           )}

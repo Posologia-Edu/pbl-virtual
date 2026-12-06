@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import EmptyState from "@/components/premium/EmptyState";
 import { toast } from "@/hooks/use-toast";
 import { Plus, Pencil, Trash2, Users, BookOpen, ChevronDown, ChevronUp, AlertTriangle } from "lucide-react";
 
@@ -153,18 +154,15 @@ export default function GroupsTab({ groups, groupMembers, profiles, modules, cou
 
   if (!selectedCourseId) {
     return (
-      <div className="rounded-2xl border border-dashed border-border bg-muted/30 p-10 text-center">
-        <Users className="mx-auto mb-3 h-8 w-8 text-muted-foreground/50" />
-        <p className="text-sm text-muted-foreground">Selecione uma instituição e curso acima para gerenciar as turmas.</p>
-      </div>
+      <EmptyState icon={Users} title="Selecione um curso" description="Escolha uma instituição e um curso acima para gerenciar as turmas." />
     );
   }
 
   return (
     <div>
       {!readOnly && (
-      <div className="clinical-card p-6 max-w-lg mb-8">
-        <h3 className="mb-4 text-base font-semibold text-foreground">Criar Turma</h3>
+      <div className="card-premium p-6 max-w-lg mb-8">
+        <h3 className="mb-4 font-display text-lg font-semibold text-foreground">Criar Turma</h3>
 
         {/* Room limit banner */}
         {roomLimitReached && (
@@ -181,12 +179,12 @@ export default function GroupsTab({ groups, groupMembers, profiles, modules, cou
           </div>
         )}
         {roomLimitNear && (
-          <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 mb-4">
+          <div className="rounded-xl border border-warning/40 bg-warning/10 p-4 mb-4">
             <div className="flex items-start gap-2">
-              <AlertTriangle className="h-4 w-4 text-amber-600 mt-0.5 shrink-0" />
+              <AlertTriangle className="h-4 w-4 text-warning mt-0.5 shrink-0" />
               <div>
-                <p className="text-sm font-medium text-amber-800">Próximo do limite de salas</p>
-                <p className="text-xs text-amber-700 mt-1">
+                <p className="text-sm font-medium text-warning">Próximo do limite de salas</p>
+                <p className="text-xs text-warning/80 mt-1">
                   {totalGroups} de {maxRooms} salas criadas.
                 </p>
               </div>
@@ -234,14 +232,12 @@ export default function GroupsTab({ groups, groupMembers, profiles, modules, cou
       </div>
       )}
 
-      <h3 className="mb-4 text-base font-semibold text-foreground">
-        Turmas do Curso <span className="ml-2 text-xs font-normal text-muted-foreground">({filteredGroups.length})</span>
-      </h3>
+      <div className="mb-4 flex items-center gap-2">
+        <h3 className="font-display text-lg font-semibold text-foreground">Turmas do Curso</h3>
+        <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">{filteredGroups.length}</span>
+      </div>
       {filteredGroups.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border bg-muted/30 p-10 text-center">
-          <Users className="mx-auto mb-3 h-8 w-8 text-muted-foreground/50" />
-          <p className="text-sm text-muted-foreground">Nenhuma turma criada neste curso</p>
-        </div>
+        <EmptyState icon={Users} title="Nenhuma turma neste curso" description="Crie a primeira turma no formulário acima para adicionar alunos." />
       ) : (
         <div className="space-y-3">
           {filteredGroups.map((group) => {
@@ -260,37 +256,39 @@ export default function GroupsTab({ groups, groupMembers, profiles, modules, cou
             const moduleName = getModuleName(group.module_id);
 
             return (
-              <div key={group.id} className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden transition-all">
+              <div key={group.id} className="card-premium overflow-hidden">
                 <div className="flex items-center justify-between p-5">
                   <button
+                    type="button"
                     onClick={() => setExpandedGroupId(isExpanded ? null : group.id)}
-                    className="flex flex-1 items-center gap-3 text-left hover:opacity-80 transition-opacity"
+                    className="flex flex-1 items-center gap-3 rounded-md text-left transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                       <Users className="h-5 w-5" />
                     </div>
                     <div>
-                      <p className="text-sm font-semibold text-foreground">{group.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        Prof. {(group.profiles as any)?.full_name || "—"} · {members.length} aluno{members.length !== 1 ? "s" : ""}
-                        {moduleName && <> · <span className="text-primary">{moduleName}</span></>}
-                      </p>
+                      <p className="font-display text-base font-semibold text-foreground">{group.name}</p>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                        <span>Prof. {(group.profiles as any)?.full_name || "—"}</span>
+                        <span className="rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary">{members.length} aluno{members.length !== 1 ? "s" : ""}</span>
+                        {moduleName && <span className="rounded-full bg-muted px-2 py-0.5">{moduleName}</span>}
+                      </div>
                     </div>
                   </button>
                   <div className="flex items-center gap-1">
                     {!readOnly && (
                     <>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary"
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary" aria-label={`Editar turma ${group.name}`}
                       onClick={() => { setEditingGroup(group); setEditGroupName(group.name); setEditGroupProfessor(group.professor_id); setEditGroupModule(group.module_id || ""); }}>
                       <Pencil className="h-3.5 w-3.5" />
                     </Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" aria-label={`Excluir turma ${group.name}`}
                       onClick={() => deleteGroup(group.id, group.name)}>
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                     </>
                     )}
-                    <button onClick={() => setExpandedGroupId(isExpanded ? null : group.id)} className="ml-1 p-1">
+                    <button type="button" aria-label={isExpanded ? "Recolher turma" : "Expandir turma"} aria-expanded={isExpanded} onClick={() => setExpandedGroupId(isExpanded ? null : group.id)} className="ml-1 rounded-md p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                       {isExpanded ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
                     </button>
                   </div>
@@ -312,7 +310,7 @@ export default function GroupsTab({ groups, groupMembers, profiles, modules, cou
                           )}
                         </SelectContent>
                       </Select>
-                      <Button size="sm" onClick={() => addStudentToGroup(group.id)} disabled={!addStudentUserId}>
+                      <Button size="sm" aria-label="Adicionar aluno" onClick={() => addStudentToGroup(group.id)} disabled={!addStudentUserId}>
                         <Plus className="h-4 w-4" />
                       </Button>
                     </div>
@@ -324,13 +322,13 @@ export default function GroupsTab({ groups, groupMembers, profiles, modules, cou
                         {members.map((m: any) => (
                           <div key={m.id} className="flex items-center justify-between rounded-xl bg-card border border-border px-4 py-2.5">
                             <div className="flex items-center gap-2.5">
-                              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[hsl(var(--clinical-success))]/10 text-[hsl(var(--clinical-success))]">
+                              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-success/10 text-success">
                                 <BookOpen className="h-3.5 w-3.5" />
                               </div>
                               <span className="text-sm text-foreground">{(m.profiles as any)?.full_name}</span>
                             </div>
                             {!readOnly && (
-                            <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => removeStudentFromGroup(m.id)}>
+                            <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" aria-label="Remover aluno" onClick={() => removeStudentFromGroup(m.id)}>
                               <Trash2 className="h-3.5 w-3.5" />
                             </Button>
                             )}

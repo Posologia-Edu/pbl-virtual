@@ -4,10 +4,12 @@ import { useNavigate, Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import {
-  GraduationCap, LayoutDashboard, Settings, LogOut, Users,
-  DoorOpen, ChevronLeft, ChevronRight, BarChart3, Menu, X, Mail, BookOpen, LifeBuoy,
+  GraduationCap, LayoutDashboard, Settings, LogOut, DoorOpen, ChevronLeft, ChevronRight,
+  BarChart3, Menu, Mail, BookOpen, LifeBuoy, Search,
 } from "lucide-react";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import ThemeToggle from "@/components/premium/ThemeToggle";
+import CommandPalette from "@/components/premium/CommandPalette";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
 
@@ -18,6 +20,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const isMobile = useIsMobile();
 
   const navItems = [
@@ -35,126 +38,159 @@ export default function Layout({ children }: { children: ReactNode }) {
     navigate("/");
   };
 
-  const visibleNav = navItems.filter((item) =>
-    item.roles.some((r) => roles.includes(r as any))
-  );
+  const visibleNav = navItems.filter((item) => item.roles.some((r) => roles.includes(r as any)));
+  const currentNav = visibleNav.find((i) => location.pathname === i.path || location.pathname.startsWith(i.path + "/"));
 
   const roleLabel = isAdmin ? t("roles.admin") : isInstitutionAdmin ? t("roles.institutionAdmin", "Admin Institucional") : isProfessor ? t("roles.professor") : t("roles.student");
+  const displayName = profile?.full_name || user?.email || "";
+  const initials = displayName
+    .split(/[\s@.]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p: string) => p[0]?.toUpperCase())
+    .join("");
 
-  const sidebarContent = (onNavigate?: () => void) => (
-    <>
-      <div className="flex h-14 items-center gap-3 border-b border-sidebar-border px-4">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary">
-          <GraduationCap className="h-4 w-4 text-sidebar-primary-foreground" />
-        </div>
-        {(!collapsed || isMobile) && <span className="text-sm font-semibold text-sidebar-foreground">{t("app.name")}</span>}
-      </div>
-
-      <nav className="flex-1 space-y-1 p-2">
-        {visibleNav.map((item) => {
-          const active = location.pathname === item.path;
-          return (
-            <Link
-              key={item.path}
-              to={item.path}
-              onClick={onNavigate}
-              className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${
-                active
-                  ? "bg-sidebar-accent text-sidebar-primary font-medium"
-                  : "text-sidebar-foreground hover:bg-sidebar-accent/60"
-              }`}
-            >
-              <item.icon className="h-4 w-4 shrink-0" />
-              {(!collapsed || isMobile) && <span>{item.label}</span>}
-            </Link>
-          );
-        })}
-      </nav>
-
-      <div className="border-t border-sidebar-border p-3">
-        {(!collapsed || isMobile) && (
-          <div className="mb-3 px-1">
-            <p className="truncate text-sm font-medium text-sidebar-foreground">
-              {profile?.full_name || user?.email}
-            </p>
-            <p className="text-xs text-sidebar-foreground/60">{roleLabel}</p>
+  const sidebarContent = (onNavigate?: () => void) => {
+    const compact = collapsed && !isMobile;
+    return (
+      <>
+        <div className="flex h-16 items-center gap-3 px-4">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sidebar-primary to-primary shadow-glow">
+            <GraduationCap className="h-[18px] w-[18px] text-white" />
           </div>
-        )}
-        <div className="flex items-center gap-1">
-          {!isMobile && (
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setCollapsed(!collapsed)}
-              className="h-8 w-8 text-sidebar-foreground hover:bg-sidebar-accent"
-            >
-              {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
-            </Button>
-          )}
-          <LanguageSwitcher collapsed={!isMobile && collapsed} />
-          {(!collapsed || isMobile) && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                handleSignOut();
-                onNavigate?.();
-              }}
-              className="ml-auto text-sidebar-foreground hover:bg-sidebar-accent"
-            >
-              <LogOut className="mr-1 h-4 w-4" />
-              {t("nav.signOut")}
-            </Button>
-          )}
+          {!compact && <span className="font-display text-[15px] font-semibold tracking-tight text-sidebar-accent-foreground">{t("app.name")}</span>}
         </div>
-        {(!collapsed || isMobile) && (
-          <p className="mt-3 px-1 text-[10px] leading-tight text-sidebar-foreground/40">
-            {t("app.credits")}
-          </p>
-        )}
-      </div>
-    </>
-  );
+
+        <nav className="flex-1 space-y-1 px-3 py-2" aria-label="Navegação principal">
+          {visibleNav.map((item) => {
+            const active = currentNav?.path === item.path;
+            return (
+              <Link
+                key={item.path}
+                to={item.path}
+                onClick={onNavigate}
+                title={compact ? item.label : undefined}
+                aria-current={active ? "page" : undefined}
+                className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-150 ${
+                  active
+                    ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+                    : "text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground"
+                }`}
+              >
+                <item.icon className={`h-[18px] w-[18px] shrink-0 transition-colors ${active ? "text-sidebar-primary" : "group-hover:text-sidebar-primary"}`} />
+                {!compact && <span className="truncate">{item.label}</span>}
+                {active && !compact && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-sidebar-primary shadow-[0_0_10px_hsl(var(--sidebar-primary))]" />}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="border-t border-sidebar-border p-3">
+          {!compact && (
+            <div className="mb-3 flex items-center gap-3 rounded-xl bg-sidebar-accent/40 p-2.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/90 text-xs font-bold text-white">{initials || "?"}</div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-sidebar-accent-foreground">{displayName}</p>
+                <p className="text-xs text-sidebar-foreground/70">{roleLabel}</p>
+              </div>
+            </div>
+          )}
+          <div className="flex items-center gap-1">
+            {!isMobile && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setCollapsed(!collapsed)}
+                className="h-8 w-8 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
+              >
+                {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+              </Button>
+            )}
+            <LanguageSwitcher collapsed={compact} />
+            {!compact && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  handleSignOut();
+                  onNavigate?.();
+                }}
+                className="ml-auto text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+              >
+                <LogOut className="mr-1 h-4 w-4" />
+                {t("nav.signOut")}
+              </Button>
+            )}
+          </div>
+          {!compact && <p className="mt-3 px-1 text-[10px] leading-tight text-sidebar-foreground/40">{t("app.credits")}</p>}
+        </div>
+      </>
+    );
+  };
 
   return (
     <div className="flex min-h-screen w-full">
-      {/* Mobile hamburger */}
-      {isMobile && (
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => setMobileOpen(true)}
-          className="fixed top-3 left-3 z-50 h-10 w-10 rounded-xl bg-sidebar/90 backdrop-blur-md border border-sidebar-border shadow-md text-sidebar-foreground md:hidden"
-        >
-          <Menu className="h-5 w-5" />
-        </Button>
-      )}
+      <a
+        href="#conteudo"
+        className="sr-only z-[60] rounded-lg bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+      >
+        Pular para o conteúdo
+      </a>
 
-      {/* Mobile Sheet Sidebar */}
       {isMobile && (
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-          <SheetContent side="left" className="w-64 p-0 bg-sidebar border-sidebar-border flex flex-col">
+          <SheetContent side="left" className="flex w-72 flex-col border-sidebar-border bg-sidebar p-0">
             <SheetTitle className="sr-only">{t("nav.dashboard")}</SheetTitle>
             {sidebarContent(() => setMobileOpen(false))}
           </SheetContent>
         </Sheet>
       )}
 
-      {/* Desktop Sidebar */}
       {!isMobile && (
         <aside
-          className={`flex flex-col border-r border-sidebar-border bg-sidebar transition-all duration-300 ${
-            collapsed ? "w-16" : "w-60"
+          className={`sticky top-0 flex h-screen shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-300 ease-out ${
+            collapsed ? "w-[72px]" : "w-64"
           }`}
         >
           {sidebarContent()}
         </aside>
       )}
 
-      {/* Main content */}
-      <main className={`flex flex-1 flex-col min-h-0 overflow-auto ${isMobile ? "pt-14" : ""}`}>
-        {children}
+      <main id="conteudo" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto">
+        <div className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b border-border/50 bg-background/80 px-4 backdrop-blur-xl lg:px-8">
+          {isMobile && (
+            <Button variant="ghost" size="icon" onClick={() => setMobileOpen(true)} className="h-9 w-9" aria-label="Abrir menu">
+              <Menu className="h-5 w-5" />
+            </Button>
+          )}
+          <nav aria-label="Você está em" className="hidden min-w-0 items-center gap-2 text-sm text-muted-foreground sm:flex">
+            <span>{t("app.name")}</span>
+            {currentNav && (
+              <>
+                <span aria-hidden="true" className="text-border">/</span>
+                <span className="truncate font-medium text-foreground">{currentNav.label}</span>
+              </>
+            )}
+          </nav>
+          <div className="ml-auto flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              className="group flex h-9 items-center gap-3 rounded-full border border-border bg-card/60 px-3.5 text-sm text-muted-foreground transition-all hover:border-primary/40 hover:text-foreground sm:w-64"
+              aria-label="Abrir busca e comandos"
+            >
+              <Search className="h-4 w-4" />
+              <span className="hidden flex-1 text-left sm:inline">Buscar ou ir para…</span>
+              <span className="kbd hidden sm:inline-flex">Ctrl K</span>
+            </button>
+            <ThemeToggle className="h-9 w-9" />
+          </div>
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col animate-fade-in">{children}</div>
       </main>
+
+      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
     </div>
   );
 }
