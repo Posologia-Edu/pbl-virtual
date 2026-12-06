@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowUp,
@@ -43,22 +44,31 @@ function ScreenFigure({ screen, title, children, wide = false }: { screen: Scree
 
 export default function PBLGuideDetailed() {
   const navigate = useNavigate();
-  const handleToolCardClick = (event: React.MouseEvent<HTMLDivElement>) => {
-    const card = (event.target as HTMLElement).closest<HTMLElement>(".pbl-tool-card");
-    const title = card?.querySelector("h3")?.textContent?.trim();
-    const toolRoutes: Record<string, string> = {
-      "Chat em tempo real": "chat",
-      "Whiteboard colaborativo": "whiteboard",
-      "Mapa conceitual": "mapa-conceitual",
-      "Referências e busca científica": "referencias",
-      "Timer da sessão": "timer",
-      "AI Co-tutor e apoio": "ai-co-tutor",
-    };
-    const slug = title ? toolRoutes[title] : undefined;
-    if (slug) navigate(`/como-funciona/ferramentas/${slug}`);
-  };
+  useEffect(() => {
+    const toolRoutes = ["chat", "whiteboard", "mapa-conceitual", "referencias", "timer", "ai-co-tutor"];
+    const cards = Array.from(document.querySelectorAll<HTMLElement>("#ferramentas .pbl-tool-card"));
+    const cleanups = cards.map((card, index) => {
+      const openTool = () => navigate(`/como-funciona/ferramentas/${toolRoutes[index]}`);
+      const handleKeyDown = (event: KeyboardEvent) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          openTool();
+        }
+      };
+      card.tabIndex = 0;
+      card.setAttribute("role", "link");
+      card.setAttribute("aria-label", `Abrir detalhes: ${card.querySelector("h3")?.textContent ?? "ferramenta"}`);
+      card.addEventListener("click", openTool);
+      card.addEventListener("keydown", handleKeyDown);
+      return () => {
+        card.removeEventListener("click", openTool);
+        card.removeEventListener("keydown", handleKeyDown);
+      };
+    });
+    return () => cleanups.forEach((cleanup) => cleanup());
+  }, [navigate]);
 
-  return <div className="pbl-doc" onClick={handleToolCardClick}>
+  return <div className="pbl-doc">
     <a className="pbl-skip-link" href="#pbl-conteudo">Pular para o conteúdo</a>
 
     <header className="pbl-topbar">
@@ -79,7 +89,7 @@ export default function PBLGuideDetailed() {
 
           <section className="pbl-content-section" id="fluxo"><SectionHeading number="01" tone="orange" eyebrow="Visão geral" title="Entender o fluxo da sessão tutorial" /><p>O PBL Virtual organiza a atividade em <strong>sete passos</strong>. O professor conduz o avanço; os alunos veem o mesmo momento, com as ferramentas adequadas para contribuir. É normal ver uma tela de espera entre dois passos: isso significa que a turma ainda está sendo preparada para a próxima conversa.</p><div className="pbl-flow-map" role="list" aria-label="Etapas da sessão PBL"><div className="pbl-flow-step pbl-flow-wait" role="listitem"><span>01</span><b>P1</b><small>Termos</small></div><i>→</i><div className="pbl-flow-step pbl-flow-blue" role="listitem"><span>02</span><b>P2</b><small>Problema</small></div><i>→</i><div className="pbl-flow-step pbl-flow-orange" role="listitem"><span>03</span><b>P3</b><small>Hipóteses</small></div><i>→</i><div className="pbl-flow-step pbl-flow-orange" role="listitem"><span>04</span><b>P4</b><small>Sistematização</small></div><i>→</i><div className="pbl-flow-step pbl-flow-green" role="listitem"><span>05</span><b>P5</b><small>Objetivos</small></div><i>→</i><div className="pbl-flow-step pbl-flow-green" role="listitem"><span>06</span><b>P6</b><small>Estudo</small></div><i>→</i><div className="pbl-flow-step pbl-flow-dark" role="listitem"><span>07</span><b>P7</b><small>Fechamento</small></div></div><div className="pbl-phase-table" role="table" aria-label="Resumo dos passos PBL"><div className="pbl-phase-row pbl-phase-header" role="row"><span role="columnheader">Passo</span><span role="columnheader">O que acontece</span><span role="columnheader">Quem conduz</span></div><div className="pbl-phase-row" role="row"><span role="cell"><b className="pbl-blue-dot" /> P1–P2</span><span role="cell">O grupo entende o cenário, esclarece termos e define o problema de forma consensuada.</span><span role="cell">Grupo + Relator</span></div><div className="pbl-phase-row" role="row"><span role="cell"><b className="pbl-orange-dot" /> P3–P4</span><span role="cell">As hipóteses são levantadas, discutidas e organizadas em conexões visíveis.</span><span role="cell">Grupo + Relator</span></div><div className="pbl-phase-row" role="row"><span role="cell"><b className="pbl-green-dot" /> P5–P6</span><span role="cell">O grupo define o que precisa aprender e estuda individualmente com referências.</span><span role="cell">Grupo + Professor</span></div><div className="pbl-phase-row" role="row"><span role="cell"><b className="pbl-blue-dot" /> P7</span><span role="cell">A equipe apresenta a síntese, conecta evidências e reflete sobre a participação.</span><span role="cell">Relator + Professor</span></div></div></section>
 
-          <section className="pbl-content-section" id="professor-prepara"><SectionHeading number="02" tone="green" eyebrow="Antes do encontro · Professor" title="Preparar a sala e o cenário" /><p>O professor chega à sessão com a sala pronta para que a energia do encontro fique concentrada na mediação. Antes de liberar o caso, confira participantes, critérios de avaliação e papéis do grupo.</p><ScreenFigure screen="professor-dashboard" title="Tela 1.">No painel de salas, o professor acompanha turmas em andamento, próximas sessões, número de alunos e cenário vinculado.</ScreenFigure><StepList items={[{ title: "Abra a turma correta", text: "Acesse Salas no menu lateral e confira curso, módulo, grupo e horário antes de entrar." }, { title: "Vincule o cenário", text: "Em Gerenciar cenários, escolha o caso da sessão e revise se ele está associado ao módulo correto." }, { title: "Defina os papéis", text: "Escolha Coordenador e Relator no painel Participantes. Eles podem ser trocados durante o encontro." }, { title: "Confira critérios e timer", text: "Revise avaliação, duração da abertura e fechamento e os recursos que serão liberados para a turma." }]} /><Notice tone="green" icon="✓" title="Preparar não significa antecipar a resposta">Deixe o cenário e as regras claros, mas preserve o espaço para o grupo levantar hipóteses, negociar objetivos e justificar suas escolhas.</Notice></section>
+          <section className="pbl-content-section" id="professor-prepara"><SectionHeading number="02" tone="green" eyebrow="Antes do encontro · Professor" title="Preparar a sala e o cenário" /><p>O professor chega à sessão com a sala pronta para que a energia do encontro fique concentrada na mediação. Antes de liberar o caso, confira participantes, critérios de avaliação e papéis do grupo.</p><ScreenFigure screen="professor-dashboard" title="Tela 1.">No painel de salas, o professor acompanha turmas em andamento, próximas sessões, número de alunos e cenário vinculado.</ScreenFigure><StepList items={[{ title: "Abra a turma correta", text: "Acesse Salas no menu lateral e confira curso, módulo, grupo e horário antes de entrar." }, { title: "Vincule o cenário", text: "Em Gerenciar cenários, escolha o caso da sessão e revise se ele está associado ao módulo correto." }, { title: "Crie o problema com IA (opcional)", text: "Em Cenários, use Gerar com IA, escolha o tipo de problema (fenômeno, decisão, dilema, caso clínico e outros) e revise o texto gerado antes de liberar." }, { title: "Defina os papéis", text: "Escolha Coordenador e Relator no painel Participantes. Eles podem ser trocados durante o encontro." }, { title: "Confira critérios e timer", text: "Revise avaliação, duração da abertura e fechamento e os recursos que serão liberados para a turma." }]} /><Notice tone="green" icon="✓" title="Preparar não significa antecipar a resposta">Deixe o cenário e as regras claros, mas preserve o espaço para o grupo levantar hipóteses, negociar objetivos e justificar suas escolhas.</Notice><p><button className="pbl-detail-back" onClick={() => navigate("/como-funciona/tipos-de-problema")}>Conheça os dez tipos de problema e quando usar cada um →</button></p></section>
 
           <section className="pbl-content-section" id="aluno-acesso"><SectionHeading number="03" eyebrow="Entrada · Aluno" title="Acessar a sala virtual" /><p>O aluno encontra a sessão no painel pessoal. Ao abrir a sala, a tela mostra o cenário que foi liberado, os colegas conectados e o passo em que o grupo está.</p><StepList items={[{ title: "Abra Meu painel", text: "Procure a sala indicada pelo professor. Confira o horário e a turma antes de entrar." }, { title: "Clique em Entrar na sala", text: "Aguarde a sincronização. Se o professor ainda não tiver liberado o caso, você verá a etapa de espera." }, { title: "Confira seu papel", text: "Veja se você é Coordenador, Relator ou Participante e entenda o que cada papel pode registrar." }]} /><ScreenFigure screen="student-dashboard" title="Tela 2.">O painel do aluno destaca a sessão de hoje, a etapa atual, a participação e o botão para entrar na sala.</ScreenFigure><Notice tone="amber" icon="!" title="Se a conexão cair">Não abra uma nova sala por conta própria. Volte ao mesmo painel, entre novamente na sala e confira se suas contribuições já foram sincronizadas.</Notice></section>
 
