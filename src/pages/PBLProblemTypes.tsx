@@ -163,7 +163,7 @@ export default function PBLProblemTypes() {
               <div><b>Etapas</b><span>Só no Caso em etapas: de 2 a 4 etapas, reveladas em rodadas.</span></div>
               <div><b>Dossiê do paciente</b><span>Nos tipos com paciente, gera as informações ocultas para o simulador de paciente com IA.</span></div>
             </div>
-            <Notice tone="blue" icon="i" title="Caso em etapas hoje">O texto sai em um único campo, com marcadores "Etapa 1", "Etapa 2". A liberação automática etapa por etapa na sala ainda não existe. Por enquanto, a turma recebe o texto inteiro, então use o recurso mais como roteiro de mediação.</Notice>
+            <Notice tone="blue" icon="i" title="Caso em etapas na sala">Ao enviar o cenário para a sala, os alunos veem só a Etapa 1. Na tela da sessão, o tutor usa o botão "Liberar etapa N" quando a turma terminar de discutir a etapa anterior, e o texto novo aparece para todos em tempo real. Cenários em etapas salvos antes desta versão continuam como texto único.</Notice>
           </section>
 
           <section className="pbl-content-section" id="revisao"><Heading n="06" tone="orange" eyebrow="Qualidade" title="Revisão automática e guia do tutor" />

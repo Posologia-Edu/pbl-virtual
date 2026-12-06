@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "@/hooks/use-toast";
 import { Plus, Pencil, Trash2, FileText, Sparkles, Send, Loader2, Copy, AlertTriangle, CheckCircle2 } from "lucide-react";
-import { PROBLEM_TYPES, DEFAULT_TYPE, DEFAULT_OPTIONS, suggestProblemType, type ProblemTypeId, type GenerationOptions } from "@/data/problemTypes";
+import { PROBLEM_TYPES, DEFAULT_TYPE, DEFAULT_OPTIONS, suggestProblemType, joinStages, type ScenarioStage, type ProblemTypeId, type GenerationOptions } from "@/data/problemTypes";
 
 interface Props {
   scenarios: any[];
@@ -41,6 +41,7 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
   const [aiCoverage, setAiCoverage] = useState<any[]>([]);
   const [aiQuality, setAiQuality] = useState<any | null>(null);
   const [aiDossier, setAiDossier] = useState<string | null>(null);
+  const [aiStages, setAiStages] = useState<ScenarioStage[]>([]);
   const [generatedType, setGeneratedType] = useState<ProblemTypeId | null>(null);
   const suggestedType = suggestProblemType(aiObjectives);
   const selectedMeta = PROBLEM_TYPES.find((t) => t.id === problemType)!;
@@ -95,6 +96,7 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
         tutor_guide: aiTutorGuide,
         objective_map: aiCoverage.length > 0 ? aiCoverage : null,
         patient_dossier: aiDossier,
+        stages: (aiStages.length > 1 ? aiStages : null) as any,
       } : {}),
     });
     if (error) {
@@ -103,7 +105,7 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
       toast({ title: "Cenário salvo na biblioteca!" });
       setScenarioTitle(""); setScenarioText(""); setScenarioModuleId("");
       setAiGlossary([]); setAiQuestions([]); setAiObjectives("");
-      setAiTutorGuide(null); setAiCoverage([]); setAiQuality(null); setAiDossier(null);
+      setAiTutorGuide(null); setAiCoverage([]); setAiQuality(null); setAiDossier(null); setAiStages([]);
       setGeneratedType(null);
       onRefresh();
     }
@@ -117,11 +119,13 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
       content: editScenarioContent.trim(),
       module_id: editScenarioModuleId || null,
       patient_dossier: editPatientDossier.trim() || null,
+      // Texto editado à mão deixa de corresponder às etapas: volta a ser um cenário comum.
+      ...(editingScenario.stages && editScenarioContent.trim() !== (editingScenario.content || "").trim() ? { stages: null } : {}),
     } as any).eq("id", editingScenario.id);
     if (error) {
       toast({ title: "Erro", description: "Falha ao atualizar cenário.", variant: "destructive" });
     } else {
-      toast({ title: "Cenário atualizado!" });
+      toast({ title: "Cenário atualizado!", description: editingScenario.stages && editScenarioContent.trim() !== (editingScenario.content || "").trim() ? "O texto foi editado, então a liberação por etapas foi desativada." : undefined });
       setEditingScenario(null);
       onRefresh();
     }
@@ -175,6 +179,9 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
         scenario_content: scenario.content,
         tutor_glossary: scenario.tutor_glossary || null,
         tutor_questions: scenario.tutor_questions || null,
+        ...(Array.isArray(scenario.stages) && scenario.stages.length > 1
+          ? { scenario_content: joinStages(scenario.stages, 1), stages_total: scenario.stages.length, stages_released: 1 }
+          : {}),
       }));
       const { error } = await (supabase as any).from("room_scenarios").insert(inserts);
       if (error) throw error;
@@ -198,7 +205,12 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
       module_id: copyTargetModuleId || null,
       tutor_glossary: copyingScenario.tutor_glossary,
       tutor_questions: copyingScenario.tutor_questions,
-    });
+      stages: copyingScenario.stages ?? null,
+      problem_type: copyingScenario.problem_type ?? null,
+      tutor_guide: copyingScenario.tutor_guide ?? null,
+      objective_map: copyingScenario.objective_map ?? null,
+      patient_dossier: copyingScenario.patient_dossier ?? null,
+    } as any);
     if (error) {
       toast({ title: "Erro", description: "Falha ao copiar cenário.", variant: "destructive" });
     } else {
@@ -431,10 +443,9 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
                       toast({ title: "Erro", description: data.error, variant: "destructive" });
                     } else {
                       const stages: { label: string; text: string }[] = Array.isArray(data.stages) ? data.stages : [];
-                      // Revelação progressiva ainda não existe na sala: as etapas vão marcadas num único texto.
-                      setScenarioText(stages.length > 1
-                        ? stages.map((st, i) => `— ${st.label || `Etapa ${i + 1}`} —\n${st.text}`).join("\n\n")
-                        : (data.scenario || ""));
+                      // O texto da biblioteca traz todas as etapas; na sala elas são liberadas uma a uma.
+                      setAiStages(stages.length > 1 ? stages : []);
+                      setScenarioText(stages.length > 1 ? joinStages(stages) : (data.scenario || ""));
                       if (data.title && !scenarioTitle.trim()) setScenarioTitle(data.title);
                       setAiGlossary(data.glossary || []);
                       setAiQuestions(data.questions || []);

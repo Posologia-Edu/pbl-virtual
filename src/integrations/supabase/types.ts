@@ -1196,6 +1196,8 @@ export type Database = {
           room_id: string
           scenario_content: string
           scenario_id: string | null
+          stages_released: number | null
+          stages_total: number | null
           sort_order: number | null
           tutor_glossary: Json | null
           tutor_questions: Json | null
@@ -1208,6 +1210,8 @@ export type Database = {
           room_id: string
           scenario_content?: string
           scenario_id?: string | null
+          stages_released?: number | null
+          stages_total?: number | null
           sort_order?: number | null
           tutor_glossary?: Json | null
           tutor_questions?: Json | null
@@ -1220,6 +1224,8 @@ export type Database = {
           room_id?: string
           scenario_content?: string
           scenario_id?: string | null
+          stages_released?: number | null
+          stages_total?: number | null
           sort_order?: number | null
           tutor_glossary?: Json | null
           tutor_questions?: Json | null
@@ -1331,6 +1337,7 @@ export type Database = {
           objective_map: Json | null
           patient_dossier: string | null
           problem_type: string | null
+          stages: Json | null
           title: string
           tutor_guide: Json | null
           tutor_glossary: Json | null
@@ -1349,6 +1356,7 @@ export type Database = {
           objective_map?: Json | null
           patient_dossier?: string | null
           problem_type?: string | null
+          stages?: Json | null
           title: string
           tutor_guide?: Json | null
           tutor_glossary?: Json | null
@@ -1367,6 +1375,7 @@ export type Database = {
           objective_map?: Json | null
           patient_dossier?: string | null
           problem_type?: string | null
+          stages?: Json | null
           title?: string
           tutor_guide?: Json | null
           tutor_glossary?: Json | null

@@ -84,3 +84,10 @@ export const DEFAULT_OPTIONS: GenerationOptions = {
   level: "intermediario", setting: "", openness: "semi", stages: 1, length: "medium",
   extras: ["tutor_guide", "glossary"], review_pass: true,
 };
+
+export interface ScenarioStage { label?: string; text: string }
+
+/** Texto das etapas 1..upTo no formato exibido na sala. */
+export function joinStages(stages: ScenarioStage[], upTo: number = stages.length): string {
+  return stages.slice(0, upTo).map((st, i) => `— ${st.label || `Etapa ${i + 1}`} —\n${st.text}`).join("\n\n");
+}

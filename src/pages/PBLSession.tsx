@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/hooks/use-toast";
+import { joinStages } from "@/data/problemTypes";
 import ChatPanel from "@/components/ChatPanel";
 import EvaluationPanel from "@/components/EvaluationPanel";
 import ParticipantsPanel from "@/components/ParticipantsPanel";
@@ -181,6 +182,22 @@ export default function PBLSession() {
     return () => { supabase.removeChannel(channel); };
   }, [roomId, viewingHistorySessionId]);
 
+  // Etapas liberadas pelo tutor chegam em tempo real (room_scenarios.scenario_content cresce a cada etapa).
+  useEffect(() => {
+    if (!roomId) return;
+    const channel = supabase
+      .channel(`room-scenarios-${roomId}`)
+      .on("postgres_changes", {
+        event: "UPDATE", schema: "public", table: "room_scenarios", filter: `room_id=eq.${roomId}`,
+      }, (payload) => {
+        const updated = payload.new as any;
+        if (!updated?.id) return;
+        setRoomScenarios((prev: any[]) => prev.map((rs) => (rs.id === updated.id ? { ...rs, ...updated } : rs)));
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [roomId]);
+
   // ---- Fetch participants ----
   useEffect(() => {
     if (!room?.group_id) return;
@@ -332,6 +349,33 @@ export default function PBLSession() {
     await supabase.from("rooms").update({ is_scenario_released: newValue }).eq("id", roomId);
     setRoom((prev: any) => ({ ...prev, is_scenario_released: newValue }));
     toast({ title: newValue ? "Cenário liberado para os alunos!" : "Cenário ocultado dos alunos!" });
+  };
+
+  // Libera a próxima etapa de um caso em etapas. As etapas completas ficam em scenarios (alunos não leem).
+  const [releasingStage, setReleasingStage] = useState(false);
+  const releaseNextStage = async () => {
+    const rs = activeRoomScenario;
+    if (!rs?.scenario_id || !rs.stages_total) return;
+    const next = (rs.stages_released || 1) + 1;
+    if (next > rs.stages_total) return;
+    setReleasingStage(true);
+    const { data: sc } = await (supabase as any).from("scenarios").select("stages").eq("id", rs.scenario_id).maybeSingle();
+    const stages = Array.isArray(sc?.stages) ? sc.stages : [];
+    if (stages.length < next) {
+      toast({ title: "Erro", description: "As etapas deste cenário não foram encontradas.", variant: "destructive" });
+      setReleasingStage(false);
+      return;
+    }
+    const content = joinStages(stages, next);
+    const { error } = await (supabase as any).from("room_scenarios")
+      .update({ scenario_content: content, stages_released: next }).eq("id", rs.id);
+    if (error) {
+      toast({ title: "Erro", description: "Falha ao liberar a etapa.", variant: "destructive" });
+    } else {
+      setRoomScenarios((prev: any[]) => prev.map((x) => (x.id === rs.id ? { ...x, scenario_content: content, stages_released: next } : x)));
+      toast({ title: `Etapa ${next} liberada!` });
+    }
+    setReleasingStage(false);
   };
 
   const updateStep = async (step: number) => {
@@ -771,6 +815,20 @@ export default function PBLSession() {
                     <div className="clinical-card p-6">
                       <h3 className="mb-3 text-lg font-semibold text-foreground">Caso Clínico</h3>
                       <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/80">{displayScenarioContent}</p>
+                      {isProfessor && !isViewingHistory && activeRoomScenario?.stages_total > 1 && (
+                        <div className="mt-4 flex items-center gap-3 rounded-md border border-primary/20 bg-primary/5 p-3">
+                          <p className="text-xs text-foreground/80">
+                            Etapas liberadas: <strong>{activeRoomScenario.stages_released || 1}/{activeRoomScenario.stages_total}</strong>
+                          </p>
+                          {(activeRoomScenario.stages_released || 1) < activeRoomScenario.stages_total ? (
+                            <Button size="sm" onClick={releaseNextStage} disabled={releasingStage}>
+                              Liberar etapa {(activeRoomScenario.stages_released || 1) + 1}
+                            </Button>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">Todas as etapas foram liberadas.</span>
+                          )}
+                        </div>
+                      )}
                       {isProfessor && !isViewingHistory && !room?.is_scenario_released && activeSession && (
                         <Button className="mt-4" onClick={toggleScenarioRelease}>
                           <Eye className="mr-2 h-4 w-4" /> Liberar para Alunos
