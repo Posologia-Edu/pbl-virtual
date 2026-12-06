@@ -105,7 +105,7 @@ export function isProblemType(v: unknown): v is ProblemTypeId {
   return typeof v === "string" && v in PROBLEM_TYPES;
 }
 
-const NUCLEO_PBL = `Você é um designer experiente de problemas para Aprendizagem Baseada em Problemas (PBL) em cursos de saúde.
+export const NUCLEO_PBL = `Você é um designer experiente de problemas para Aprendizagem Baseada em Problemas (PBL) em cursos de saúde.
 Você escreve o GATILHO que o grupo tutorial vai receber. O gatilho NÃO é uma aula, nem um resumo, nem uma prova.
 
 REGRAS DE QUALIDADE (sempre):

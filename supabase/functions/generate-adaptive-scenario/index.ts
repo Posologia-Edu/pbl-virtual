@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { PROBLEM_TYPES, NUCLEO_PBL, isProblemType, type ProblemTypeId } from "../_shared/problemTypes.ts";
 import { resolveInstitutionIdFromCourse, checkAiQuota, incrementAiQuota, aiQuotaExceededResponse } from "../_shared/planLimits.ts";
 
 const corsHeaders = {
@@ -12,6 +13,22 @@ const PROVIDER_ENDPOINTS: Record<string, { url: string; defaultModel: string }> 
   openrouter: { url: "https://openrouter.ai/api/v1/chat/completions", defaultModel: "google/gemini-2.5-flash" },
   google: { url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", defaultModel: "gemini-2.5-flash" },
 };
+
+// "staged" fica de fora: o fluxo adaptativo gera um texto único, sem liberação por etapas.
+const ADAPTIVE_TYPES = (Object.keys(PROBLEM_TYPES) as ProblemTypeId[]).filter((t) => t !== "staged");
+
+// Qual tipo ataca qual lacuna (usado só no modo automático).
+const GAP_TO_TYPE = `ESCOLHA DO TIPO (modo automático): escolha UM tipo conforme a natureza da lacuna dominante.
+- Lacuna de mecanismo, fisiopatologia ou farmacocinética (critérios de compreensão, objetivos básicos pendentes) → phenomenon.
+- Lacuna de raciocínio diagnóstico ou de levantamento de hipóteses → case_open.
+- Lacuna de justificar escolha, priorizar ou ponderar alternativas → decision.
+- Lacuna de segurança, monitoramento, erros ou qualidade → incident.
+- Lacuna de interpretação de exames, números ou evidência → data.
+- Lacuna de ética, autonomia ou profissionalismo → dilemma.
+- Lacuna de gestão, programas ou saúde coletiva → policy.
+- Lacuna de planejar, elaborar protocolo ou fluxo → design.
+- Lacuna de comunicação, trabalho em equipe ou orientação → communication.
+Prefira um tipo DIFERENTE do dos cenários já cursados quando mais de um servir. Preencha "problem_type" e "type_rationale".`;
 
 const ADAPTIVE_TOOL = {
   type: "function",
@@ -27,8 +44,10 @@ const ADAPTIVE_TOOL = {
         tutor_glossary: { type: "array", items: { type: "object", properties: { term: { type: "string" }, definition: { type: "string" } }, required: ["term", "definition"] } },
         targeted_objectives: { type: "array", items: { type: "string" } },
         targeted_criteria: { type: "array", items: { type: "string" } },
+        problem_type: { type: "string", enum: ADAPTIVE_TYPES, description: "Tipo de problema efetivamente usado." },
+        type_rationale: { type: "string", description: "Em uma frase, por que este tipo ataca a lacuna." },
       },
-      required: ["title", "content", "tutor_questions"],
+      required: ["title", "content", "tutor_questions", "problem_type"],
       additionalProperties: false,
     },
   },
@@ -100,7 +119,9 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json();
-    const { source_type, target_type, target_id, base_scenario_id, gaps_payload, course_id, module_id } = body || {};
+    const { source_type, target_type, target_id, base_scenario_id, gaps_payload, course_id, module_id, problem_type } = body || {};
+    // "auto" (ou ausente) deixa a IA escolher; um tipo válido é imposto.
+    const forcedType: ProblemTypeId | null = isProblemType(problem_type) && problem_type !== "staged" ? problem_type : null;
 
     if (!["variation", "subscenario"].includes(source_type)) return new Response(JSON.stringify({ error: "source_type inválido" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     if (!["group", "student"].includes(target_type) || !target_id) return new Response(JSON.stringify({ error: "target inválido" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -140,11 +161,23 @@ Deno.serve(async (req) => {
       ? "Gere um SUB-CENÁRIO curto (no máximo 2 parágrafos) com UMA pergunta-chave central, focado exclusivamente nas lacunas mais urgentes."
       : "Gere uma VARIAÇÃO completa do caso com novo contexto clínico/situacional, mantendo os objetivos de aprendizagem-alvo mas trocando totalmente o cenário narrativo.";
 
-    const systemPrompt = `Você é um designer experiente de casos PBL (Aprendizagem Baseada em Problemas) para a área da saúde.
-Sua tarefa: gerar um cenário ADAPTATIVO baseado no desempenho real dos alunos.
+    const typeBlock = forcedType
+      ? `${PROBLEM_TYPES[forcedType].module}
+Use este tipo e devolva "problem_type": "${forcedType}".`
+      : `${GAP_TO_TYPE}
+
+MÓDULOS DISPONÍVEIS (siga o módulo do tipo escolhido):
+${ADAPTIVE_TYPES.map((t) => `[${t}] ${PROBLEM_TYPES[t].module}`).join("\n\n")}`;
+
+    const systemPrompt = `${NUCLEO_PBL}
+
+Sua tarefa agora: gerar um cenário ADAPTATIVO baseado no desempenho real dos alunos.
 ${styleInstruction}
-NUNCA repita literalmente cenários já cursados. Garanta que o caso aborde explicitamente as lacunas listadas.
-Use linguagem clara e contexto realista e plausível para a área. Escreva um gatilho aberto de PBL: não declare diagnóstico nem conclusão, não termine com perguntas de estudo (o grupo formula as questões de aprendizagem), inclua pistas relevantes misturadas a dados neutros e deixe lacunas realistas. Não nomeie os objetivos no texto. Se o cenário-base não for clínico, mantenha o mesmo tipo de situação.
+NUNCA repita literalmente cenários já cursados. Garanta que o caso provoque as lacunas listadas, sem nomeá-las no texto.
+Se o cenário-base não for clínico, mantenha o mesmo tipo de situação.
+
+${typeBlock}
+
 Responda SEMPRE através da função create_adaptive_scenario.`;
 
     const userPrompt = `## Lacunas a serem trabalhadas
@@ -178,6 +211,8 @@ Gere agora o cenário adaptativo seguindo as regras.`;
       tutor_questions: a.tutor_questions || null,
       tutor_glossary: a.tutor_glossary || null,
       is_adaptive: true,
+      problem_type: isProblemType(a.problem_type) ? a.problem_type : (forcedType ?? null),
+      generation_params: { adaptive: true, source_type, mode: forcedType ? "fixed" : "auto" },
     }).select("*").single();
     if (scErr) throw scErr;
 
@@ -188,7 +223,7 @@ Gere agora o cenário adaptativo seguindo as regras.`;
       target_type,
       target_id,
       base_scenario_id: base_scenario_id || null,
-      gaps_payload: { ...gaps_payload, targeted_objectives: a.targeted_objectives || [], targeted_criteria: a.targeted_criteria || [] },
+      gaps_payload: { ...gaps_payload, targeted_objectives: a.targeted_objectives || [], targeted_criteria: a.targeted_criteria || [], problem_type: a.problem_type || forcedType, type_rationale: a.type_rationale || null },
       created_by: user.id,
     });
 

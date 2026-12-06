@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Loader2, Sparkles, Target, BookOpen, History } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
+import { PROBLEM_TYPES } from "@/data/problemTypes";
 
 interface Props {
   groups: any[];
@@ -28,6 +29,7 @@ export default function AdaptiveScenariosTab({ groups, scenarios, selectedCourse
   const [groupId, setGroupId] = useState<string>("");
   const [baseScenarioId, setBaseScenarioId] = useState<string>("none");
   const [sourceType, setSourceType] = useState<"variation" | "subscenario">("subscenario");
+  const [problemType, setProblemType] = useState<string>("auto");
   const [diagnosis, setDiagnosis] = useState<Diagnosis | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [generating, setGenerating] = useState(false);
@@ -76,6 +78,7 @@ export default function AdaptiveScenariosTab({ groups, scenarios, selectedCourse
       const { data, error } = await supabase.functions.invoke("generate-adaptive-scenario", {
         body: {
           source_type: sourceType,
+          problem_type: problemType,
           target_type: "group",
           target_id: groupId,
           base_scenario_id: baseScenarioId !== "none" ? baseScenarioId : null,
@@ -113,7 +116,7 @@ export default function AdaptiveScenariosTab({ groups, scenarios, selectedCourse
           </p>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid md:grid-cols-3 gap-4">
+          <div className="grid md:grid-cols-4 gap-4">
             <div>
               <Label>Grupo</Label>
               <Select value={groupId} onValueChange={setGroupId}>
@@ -143,6 +146,18 @@ export default function AdaptiveScenariosTab({ groups, scenarios, selectedCourse
                   <SelectItem value="none">Nenhum</SelectItem>
                   {filteredScenarios.map((s) => (
                     <SelectItem key={s.id} value={s.id}>{s.title}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Tipo de problema</Label>
+              <Select value={problemType} onValueChange={setProblemType}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="auto">Automático (a IA escolhe pela lacuna)</SelectItem>
+                  {PROBLEM_TYPES.filter((t) => t.id !== "staged").map((t) => (
+                    <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>

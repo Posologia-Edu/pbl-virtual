@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avaliação cega de problemas PBL</title>
+<style>
+:root{--bg:#f5f7f9;--card:#fff;--ink:#14212b;--muted:#566573;--line:#d9e0e6;--acc:#0b6e8a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:24px 16px 80px}
+h1{font-size:26px;margin:0 0 4px} h2{font-size:19px;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:14px 0}
+.muted{color:var(--muted);font-size:14px}
+button,input,select,textarea{font:inherit}
+button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer}
+button.sec{background:#fff;color:var(--acc);border:1px solid var(--acc)}
+button:disabled{opacity:.5;cursor:not-allowed}
+textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:8px;padding:8px}
+.text{white-space:pre-wrap;background:#fafbfc;border:1px solid var(--line);border-radius:8px;padding:14px}
+.crit{display:grid;grid-template-columns:1fr auto;gap:6px 14px;padding:10px 0;border-bottom:1px solid var(--line)}
+.crit:last-child{border:0}
+.crit small{color:var(--muted);display:block}
+.scale label{display:inline-flex;flex-direction:column;align-items:center;margin-left:6px;font-size:13px;cursor:pointer}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+.hide{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>Avaliação cega de problemas PBL</h1>
+<p class="muted">Uso interno. Tudo roda no navegador; nenhum dado é enviado a servidor.</p>
+
+<!-- COORDENADOR -->
+<section class="card" id="setup">
+  <h2>1 · Coordenador: preparar o conjunto</h2>
+  <p class="muted">Gere os problemas no sistema (mesmo objetivo, motor antigo e novo, ou tipos diferentes) e cole um JSON no formato abaixo. O campo <code>origin</code> nunca é mostrado ao avaliador.</p>
+  <textarea id="items" spellcheck="false" placeholder='[{"id":"a1","objective":"Explicar o ajuste de dose de gentamicina...","origin":"motor-antigo","text":"Sr. J.M., 72 anos..."},{"id":"a2","objective":"Explicar o ajuste de dose de gentamicina...","origin":"fenomeno","text":"Na enfermaria..."}]'></textarea>
+  <p><button id="btn-build">Gerar link de avaliação (arquivo)</button> <span class="muted" id="build-msg"></span></p>
+  <p class="muted">O botão baixa <b>conjunto-avaliador.json</b> (sem origem, já embaralhado) para enviar aos professores, que o carregam na etapa 2. Guarde o JSON original para a análise.</p>
+</section>
+
+<!-- AVALIADOR -->
+<section class="card" id="rate">
+  <h2>2 · Avaliador</h2>
+  <p>Nome ou código: <input id="rater" placeholder="Professor 1"> &nbsp; Arquivo do conjunto: <input type="file" id="file-set" accept=".json"></p>
+  <div id="rating" class="hide">
+    <div class="bar"><i id="prog" style="width:0"></i></div>
+    <p class="muted" id="counter"></p>
+    <p><b>Objetivo de aprendizagem:</b> <span id="obj"></span></p>
+    <div class="text" id="txt"></div>
+    <div id="crits"></div>
+    <p><textarea id="comment" placeholder="Comentário livre (opcional)"></textarea></p>
+    <p><button class="sec" id="prev">Anterior</button> <button id="next">Salvar e avançar</button> <button class="sec" id="export">Baixar minhas notas (CSV)</button></p>
+  </div>
+</section>
+
+<!-- ANÁLISE -->
+<section class="card" id="analysis">
+  <h2>3 · Coordenador: análise</h2>
+  <p class="muted">Carregue o JSON original (com <code>origin</code>) e os CSV dos avaliadores.</p>
+  <p>JSON original: <input type="file" id="file-key" accept=".json"> &nbsp; CSVs: <input type="file" id="file-csv" accept=".csv" multiple></p>
+  <p><button id="btn-an">Calcular médias por origem</button></p>
+  <div id="result"></div>
+</section>
+</main>
+
+<script>
+const CRIT = [
+  ["alinhamento","Alinhamento aos objetivos","Cada objetivo pode ser alcançado a partir de pistas do texto."],
+  ["abertura","Abertura","Não declara diagnóstico ou conclusão nem faz pergunta de estudo; deixa o grupo formular as questões."],
+  ["realismo","Realismo","Contexto, números e fatos plausíveis e coerentes."],
+  ["nivel","Adequação ao nível","Complexidade e vocabulário combinam com o público."],
+  ["utilidade","Utilidade para o tutor","Daria boa discussão e permitiria conduzir o grupo."]
+];
+const $ = id => document.getElementById(id);
+let set = [], answers = {}, idx = 0;
+
+function seedShuffle(arr){ // embaralha de forma não previsível; a ordem fica gravada no arquivo
+  const a = arr.slice();
+  for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+function download(name, text, type){
+  const b = new Blob([text],{type}); const u = URL.createObjectURL(b);
+  const a = document.createElement("a"); a.href=u; a.download=name; a.click(); URL.revokeObjectURL(u);
+}
+function csvEsc(v){ return '"'+String(v??"").replace(/"/g,'""')+'"'; }
+
+$("btn-build").onclick = () => {
+  try {
+    const arr = JSON.parse($("items").value);
+    if (!Array.isArray(arr) || !arr.length) throw new Error("lista vazia");
+    const ids = new Set();
+    for (const it of arr){
+      if (!it.id || !it.text || !it.objective) throw new Error("cada item precisa de id, objective e text");
+      if (ids.has(it.id)) throw new Error("id repetido: "+it.id);
+      ids.add(it.id);
+    }
+    const clean = seedShuffle(arr).map(({id,objective,text}) => ({id,objective,text}));
+    download("conjunto-avaliador.json", JSON.stringify(clean,null,1), "application/json");
+    $("build-msg").textContent = clean.length+" itens embaralhados, origem removida.";
+  } catch(e){ $("build-msg").textContent = "Erro: "+e.message; }
+};
+
+$("file-set").onchange = async e => {
+  const f = e.target.files[0]; if(!f) return;
+  try { set = JSON.parse(await f.text()); } catch { alert("Arquivo inválido"); return; }
+  if (set.some(x => "origin" in x)) { alert("Este arquivo contém a origem dos textos e quebraria a avaliação cega. Use conjunto-avaliador.json."); set=[]; return; }
+  answers = {}; idx = 0;
+  $("rating").classList.remove("hide"); render();
+};
+
+function render(){
+  const it = set[idx];
+  $("counter").textContent = `Texto ${idx+1} de ${set.length}`;
+  $("prog").style.width = (Object.keys(answers).length/set.length*100)+"%";
+  $("obj").textContent = it.objective; $("txt").textContent = it.text;
+  const a = answers[it.id] || {};
+  $("crits").innerHTML = CRIT.map(([k,n,d]) => `
+    <div class="crit"><div><b>${n}</b><small>${d}</small></div>
+    <div class="scale">${[1,2,3,4,5].map(v=>`<label>${v}<input type="radio" name="${k}" value="${v}" ${a[k]==v?"checked":""}></label>`).join("")}</div></div>`).join("");
+  $("comment").value = a.comment || "";
+  $("prev").disabled = idx===0;
+  $("next").textContent = idx===set.length-1 ? "Salvar" : "Salvar e avançar";
+}
+function save(){
+  const it = set[idx], r = {comment:$("comment").value};
+  for (const [k] of CRIT){ const c = document.querySelector(`input[name="${k}"]:checked`); if(c) r[k]=+c.value; }
+  answers[it.id] = r; return CRIT.every(([k])=>r[k]);
+}
+$("next").onclick = () => {
+  if(!save()){ alert("Dê uma nota de 1 a 5 em todos os critérios."); return; }
+  if (idx<set.length-1) idx++;
+  render();
+};
+$("prev").onclick = () => { save(); idx--; render(); };
+$("export").onclick = () => {
+  save();
+  const rater = $("rater").value.trim() || "avaliador";
+  const rows = [["rater","id",...CRIT.map(c=>c[0]),"comment"]];
+  for (const [id,r] of Object.entries(answers)) rows.push([rater,id,...CRIT.map(c=>r[c[0]]??""),r.comment||""]);
+  download(`notas-${rater.replace(/\W+/g,"_")}.csv`, rows.map(r=>r.map(csvEsc).join(",")).join("\n"), "text/csv");
+};
+
+function parseCSV(t){
+  const rows=[]; let row=[], cur="", q=false;
+  for (let i=0;i<t.length;i++){
+    const c=t[i];
+    if(q){ if(c==='"'){ if(t[i+1]==='"'){cur+='"';i++;} else q=false; } else cur+=c; }
+    else if(c==='"') q=true;
+    else if(c===','){ row.push(cur); cur=""; }
+    else if(c==='\n'||c==='\r'){ if(c==='\r'&&t[i+1]==='\n') i++; row.push(cur); rows.push(row); row=[]; cur=""; }
+    else cur+=c;
+  }
+  if(cur||row.length){ row.push(cur); rows.push(row); }
+  return rows.filter(r=>r.length>1);
+}
+$("btn-an").onclick = async () => {
+  const kf = $("file-key").files[0], cfs = [...$("file-csv").files];
+  if(!kf || !cfs.length){ alert("Carregue o JSON original e ao menos um CSV."); return; }
+  const key = JSON.parse(await kf.text()), origin = Object.fromEntries(key.map(x=>[x.id,x.origin||"(sem origem)"]));
+  const acc = {}; // origin -> crit -> [vals]
+  const raters = new Set();
+  for (const f of cfs){
+    const rows = parseCSV(await f.text()); const head = rows.shift();
+    for (const r of rows){
+      const o = origin[r[1]]; if(!o) continue; raters.add(r[0]);
+      acc[o] ??= {};
+      CRIT.forEach(([k],i) => { const v = +r[2+i]; if(v){ (acc[o][k] ??= []).push(v); } });
+    }
+  }
+  const mean = a => a&&a.length ? (a.reduce((x,y)=>x+y,0)/a.length) : NaN;
+  const origins = Object.keys(acc).sort();
+  $("result").innerHTML = `<p class="muted">${raters.size} avaliador(es): ${[...raters].join(", ")}. Média de 1 a 5 (n = número de notas).</p>
+  <table><thead><tr><th>Origem</th>${CRIT.map(c=>`<th>${c[1]}</th>`).join("")}<th>Geral</th></tr></thead><tbody>
+  ${origins.map(o=>{
+    const ms = CRIT.map(([k])=>mean(acc[o][k]));
+    const all = mean(CRIT.flatMap(([k])=>acc[o][k]||[]));
+    return `<tr><td><b>${o}</b></td>${ms.map((m,i)=>`<td>${isNaN(m)?"–":m.toFixed(2)} <span class="muted">(n=${(acc[o][CRIT[i][0]]||[]).length})</span></td>`).join("")}<td><b>${all.toFixed(2)}</b></td></tr>`;
+  }).join("")}</tbody></table>
+  <p class="muted">Critério de aceite do plano: motor novo maior que o atual em abertura e alinhamento, sem queda em realismo. Com poucos avaliadores, trate diferenças pequenas (menos de 0,5) como empate.</p>`;
+};
+</script>
+</body>
+</html>
