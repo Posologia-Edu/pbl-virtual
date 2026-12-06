@@ -16,7 +16,7 @@ import {
   BookOpen, List, HelpCircle, Brain, Target, FileText,
   Send, Plus, Eye,
   ClipboardList, MessageSquare, ArrowLeft, Users, Timer, PenTool,
-  Layers, UserCheck, Bot, Award,
+  Layers, UserCheck, Bot, Award, Check,
 } from "lucide-react";
 
 const PBL_STEPS = [
@@ -144,7 +144,7 @@ export default function DemoSession() {
       {/* Step sidebar */}
       <aside className="flex w-56 flex-col border-r border-border bg-card">
         <div className="flex h-14 items-center gap-2 border-b border-border px-4">
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => navigate("/dashboard")}>
+          <Button variant="ghost" size="icon" aria-label="Voltar ao painel" className="h-8 w-8" onClick={() => navigate("/dashboard")}>
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div className="min-w-0 flex-1">
@@ -260,21 +260,63 @@ export default function DemoSession() {
       {/* Main content */}
       <div className="flex flex-1 flex-col min-h-0">
         {/* Top bar */}
-        <header className="flex h-14 items-center justify-between border-b border-border px-6">
-          <div className="flex items-center gap-2">
-            {currentStepInfo && <currentStepInfo.icon className="h-4 w-4 text-primary" />}
-            <h2 className="text-base font-semibold text-foreground">
+        <header className="flex min-h-14 items-center justify-between gap-3 border-b border-border surface-glass px-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5">
+            {currentStepInfo && (
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20">
+                <currentStepInfo.icon className="h-4 w-4" />
+              </span>
+            )}
+            <h2 className="truncate font-display text-base font-semibold text-foreground">
               Passo {activeStep} — {currentStepInfo?.label}
             </h2>
-            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
+            <span className="shrink-0 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
               Demo
             </span>
           </div>
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <div className="flex shrink-0 items-center gap-2 rounded-2xl border border-border bg-card/70 px-3 py-1.5 text-xs text-muted-foreground">
             <Timer className="h-3.5 w-3.5" />
-            <span>00:00</span>
+            <span className="font-display text-lg font-bold tabular-nums text-foreground">00:00</span>
           </div>
         </header>
+
+        <nav aria-label="Passos do PBL" className="border-b border-border bg-card/40 px-4 py-3 sm:px-6">
+          <ol className="flex items-center overflow-x-auto scrollbar-thin pb-1">
+            {PBL_STEPS.map((step, idx) => {
+              const done = step.id < activeStep;
+              const isCurrent = step.id === activeStep;
+              return (
+                <li key={step.id} className="flex shrink-0 items-center">
+                  <button
+                    type="button"
+                    onClick={() => setActiveStep(step.id)}
+                    aria-current={isCurrent ? "step" : undefined}
+                    title={step.label}
+                    className={`flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-xs transition-all hover:bg-secondary ${
+                      isCurrent ? "bg-primary/10 font-medium text-foreground" : "text-muted-foreground"
+                    }`}
+                  >
+                    <span
+                      className={`flex h-7 w-7 items-center justify-center rounded-full border text-[11px] font-semibold transition-all ${
+                        done
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : isCurrent
+                            ? "border-primary bg-primary text-primary-foreground shadow-glow ring-4 ring-primary/20"
+                            : "border-border bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      {done ? <Check className="h-3.5 w-3.5" /> : step.id}
+                    </span>
+                    <span className={`${isCurrent ? "inline" : "hidden lg:inline"} max-w-[8rem] truncate`}>{step.label}</span>
+                  </button>
+                  {idx < PBL_STEPS.length - 1 && (
+                    <span className={`mx-1 h-0.5 w-4 shrink-0 rounded-full sm:w-6 ${done ? "bg-primary" : "bg-border"}`} />
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
 
         <div className="flex flex-1 min-h-0">
           {/* Step content */}

@@ -3,7 +3,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Send } from "lucide-react";
+import { Send, MessageSquare } from "lucide-react";
+import EmptyState from "@/components/premium/EmptyState";
 
 interface Props {
   roomId: string;
@@ -111,11 +112,15 @@ export default function ChatPanel({ roomId, sessionId }: Props) {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="border-b border-border px-4 py-3">
-        <h3 className="text-sm font-semibold text-foreground">Chat da Sessão</h3>
+      <div className="flex items-center gap-2 border-b border-border px-4 py-3">
+        <MessageSquare className="h-4 w-4 text-primary" />
+        <h3 className="font-display text-sm font-semibold text-foreground">Chat da Sessão</h3>
       </div>
 
-      <div className="flex-1 overflow-auto p-3 space-y-2 scrollbar-thin">
+      <div className="flex-1 overflow-auto p-3 space-y-3 scrollbar-thin">
+        {messages.length === 0 && (
+          <EmptyState compact icon={MessageSquare} title="Nenhuma mensagem ainda" description="Comece a conversa com o grupo." />
+        )}
         {messages.map((msg) => {
           const isOwn = msg.user_id === user?.id;
           return (
@@ -124,10 +129,10 @@ export default function ChatPanel({ roomId, sessionId }: Props) {
                 {profilesMap[msg.user_id] || "—"}
               </p>
               <div
-                className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm ${
+                className={`max-w-[85%] px-3.5 py-2 text-sm shadow-soft ${
                   isOwn
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-secondary text-secondary-foreground"
+                    ? "rounded-2xl rounded-br-md bg-primary text-primary-foreground"
+                    : "rounded-2xl rounded-bl-md border border-border bg-card text-card-foreground"
                 }`}
               >
                 {msg.content?.startsWith("📋 [Whiteboard compartilhado]") ? (
@@ -157,7 +162,7 @@ export default function ChatPanel({ roomId, sessionId }: Props) {
           onKeyDown={(e) => e.key === "Enter" && send()}
           className="text-sm"
         />
-        <Button size="icon" onClick={send} disabled={!text.trim()} className="shrink-0">
+        <Button size="icon" aria-label="Enviar mensagem" onClick={send} disabled={!text.trim()} className="shrink-0">
           <Send className="h-4 w-4" />
         </Button>
       </div>

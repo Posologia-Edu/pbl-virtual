@@ -1,5 +1,5 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Building2, BookOpen } from "lucide-react";
+import { Building2, BookOpen, ChevronRight } from "lucide-react";
 
 interface Props {
   institutions: any[];
@@ -25,42 +25,43 @@ export default function CourseContextSelector({
     : courses;
 
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4 mb-6">
-      <div className="flex items-center gap-2 text-sm font-medium text-primary">
-        <Building2 className="h-4 w-4" />
-        <span>Contexto:</span>
-      </div>
-      {lockInstitution && selectedInstitutionId ? (
-        <div className="flex items-center gap-2 rounded-md border border-input bg-card px-3 py-2 text-sm min-w-[220px]">
-          <span className="text-foreground font-medium">
+    <div className="mb-6 flex flex-wrap items-center gap-2 rounded-2xl border border-border/60 bg-card/60 p-2 pl-4 shadow-soft">
+      <span className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Contexto</span>
+      <div className="flex items-center gap-2">
+        <Building2 className="h-4 w-4 text-primary" aria-hidden />
+        {lockInstitution && selectedInstitutionId ? (
+          <div className="flex h-9 min-w-[200px] items-center rounded-xl border border-border/60 bg-background/40 px-3 text-sm font-medium text-foreground">
             {institutions.find((i) => i.id === selectedInstitutionId)?.name || "Carregando..."}
-          </span>
-        </div>
-      ) : (
-        <Select value={selectedInstitutionId} onValueChange={(v) => { onInstitutionChange(v); onCourseChange(""); }}>
-          <SelectTrigger className="w-[220px] bg-card">
-            <SelectValue placeholder="Selecionar instituição" />
-          </SelectTrigger>
-          <SelectContent>
-            {institutions.map((i) => (
-              <SelectItem key={i.id} value={i.id}>{i.name}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      )}
-      {selectedInstitutionId && (
-        <>
-          <BookOpen className="h-4 w-4 text-primary" />
-          <Select value={selectedCourseId} onValueChange={onCourseChange}>
-            <SelectTrigger className="w-[220px] bg-card">
-              <SelectValue placeholder="Selecionar curso" />
+          </div>
+        ) : (
+          <Select value={selectedInstitutionId} onValueChange={(v) => { onInstitutionChange(v); onCourseChange(""); }}>
+            <SelectTrigger aria-label="Instituição" className="h-9 w-[220px] rounded-xl border-border/60 bg-background/40">
+              <SelectValue placeholder="Selecionar instituição" />
             </SelectTrigger>
             <SelectContent>
-              {filteredCourses.map((c) => (
-                <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+              {institutions.map((i) => (
+                <SelectItem key={i.id} value={i.id}>{i.name}</SelectItem>
               ))}
             </SelectContent>
           </Select>
+        )}
+      </div>
+      {selectedInstitutionId && (
+        <>
+          <ChevronRight className="h-4 w-4 text-muted-foreground/60" aria-hidden />
+          <div className="flex items-center gap-2">
+            <BookOpen className="h-4 w-4 text-primary" aria-hidden />
+            <Select value={selectedCourseId} onValueChange={onCourseChange}>
+              <SelectTrigger aria-label="Curso" className="h-9 w-[220px] rounded-xl border-border/60 bg-background/40">
+                <SelectValue placeholder="Selecionar curso" />
+              </SelectTrigger>
+              <SelectContent>
+                {filteredCourses.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </>
       )}
       {!selectedInstitutionId && (

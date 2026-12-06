@@ -33,7 +33,7 @@ export default function CookieConsentBanner() {
         transition={{ type: "spring", damping: 25, stiffness: 300 }}
         className="fixed bottom-4 inset-x-4 z-[9999] flex justify-center"
       >
-        <div className="w-full max-w-2xl rounded-2xl bg-card/95 backdrop-blur-xl border border-border shadow-2xl shadow-black/10 p-6">
+        <div className="w-full max-w-2xl surface-glass rounded-2xl bg-card/90 border border-border shadow-elevated p-6">
           {!showCustomize ? (
             <>
               <div className="flex items-start gap-3 mb-4">
@@ -41,11 +41,11 @@ export default function CookieConsentBanner() {
                   <Cookie className="h-5 w-5 text-primary" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-sm text-foreground">Utilizamos cookies</h3>
+                  <h2 className="font-display font-semibold text-sm text-foreground">Utilizamos cookies</h2>
                   <p className="text-xs text-muted-foreground leading-relaxed mt-1">
                     Usamos cookies para melhorar sua experiência, analisar o tráfego e personalizar conteúdo.
                     Ao clicar em "Aceitar todos", você concorda com o uso de todos os cookies.{" "}
-                    <a href="/cookies" className="text-primary underline">Saiba mais</a>.
+                    <a href="/cookies" className="rounded text-primary underline">Saiba mais</a>.
                   </p>
                 </div>
               </div>
@@ -65,22 +65,23 @@ export default function CookieConsentBanner() {
           ) : (
             <>
               <div className="flex items-center justify-between mb-4">
-                <h3 className="font-bold text-sm text-foreground flex items-center gap-2">
+                <h2 className="font-display font-semibold text-sm text-foreground flex items-center gap-2">
                   <Settings className="h-4 w-4 text-primary" />
                   Preferências de Cookies
-                </h3>
-                <button onClick={() => setShowCustomize(false)} className="text-muted-foreground hover:text-foreground">
+                </h2>
+                <button onClick={() => setShowCustomize(false)} aria-label="Fechar preferências" className="rounded text-muted-foreground hover:text-foreground">
                   <X className="h-4 w-4" />
                 </button>
               </div>
               <div className="space-y-3 mb-5">
                 {categories.map((cat) => (
-                  <div key={cat.key} className="flex items-center justify-between rounded-xl bg-muted/50 p-3">
+                  <div key={cat.key} className="flex items-center justify-between rounded-xl border border-border/50 bg-muted/50 p-3">
                     <div className="min-w-0 mr-3">
                       <p className="text-sm font-semibold text-foreground">{cat.label}</p>
                       <p className="text-xs text-muted-foreground">{cat.desc}</p>
                     </div>
                     <Switch
+                      aria-label={cat.label}
                       checked={tempPrefs[cat.key]}
                       disabled={cat.disabled}
                       onCheckedChange={(v) => setTempPrefs((p) => ({ ...p, [cat.key]: v }))}

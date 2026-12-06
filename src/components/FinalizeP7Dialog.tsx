@@ -80,9 +80,9 @@ function ChecklistRow({ ok, icon, title, description, actionLabel, onAction }: {
   actionLabel: string; onAction: () => void;
 }) {
   return (
-    <div className={`rounded-xl border p-3 ${ok ? "border-emerald-500/40 bg-emerald-500/5" : "border-amber-500/40 bg-amber-500/5"}`}>
+    <div className={`rounded-xl border p-3 ${ok ? "border-emerald-500/40 bg-success/100/5" : "border-amber-500/40 bg-warning/100/5"}`}>
       <div className="flex items-start gap-2">
-        {ok ? <CheckCircle2 className="h-4 w-4 text-emerald-600 mt-0.5" /> : <AlertCircle className="h-4 w-4 text-amber-600 mt-0.5" />}
+        {ok ? <CheckCircle2 className="h-4 w-4 text-success mt-0.5" /> : <AlertCircle className="h-4 w-4 text-warning mt-0.5" />}
         <div className="flex-1">
           <p className="text-sm font-medium text-foreground flex items-center gap-1.5">{icon} {title}</p>
           <p className="text-xs text-muted-foreground mt-0.5">{description}</p>

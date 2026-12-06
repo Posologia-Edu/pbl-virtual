@@ -96,7 +96,7 @@ export default function VerdictPanel({ roomId, sessionId, isReporter, isProfesso
   }
 
   return (
-    <div className={`clinical-card p-5 ${isFinalized ? "border-emerald-500/40 bg-emerald-500/5" : "border-primary/30"}`}>
+    <div className={`clinical-card p-5 ${isFinalized ? "border-emerald-500/40 bg-success/100/5" : "border-primary/30"}`}>
       <div className="flex items-start gap-2 mb-3">
         <Stethoscope className="h-5 w-5 text-primary mt-0.5" />
         <div className="flex-1">
@@ -106,7 +106,7 @@ export default function VerdictPanel({ roomId, sessionId, isReporter, isProfesso
           </p>
         </div>
         {isFinalized && (
-          <span className="rounded-full bg-emerald-500/15 text-emerald-700 text-[10px] px-2 py-1 font-medium flex items-center gap-1">
+          <span className="rounded-full bg-success/100/15 text-success text-[10px] px-2 py-1 font-medium flex items-center gap-1">
             <CheckCircle2 className="h-3 w-3" /> Consolidado
           </span>
         )}

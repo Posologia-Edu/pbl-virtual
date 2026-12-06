@@ -71,8 +71,8 @@ export default function ScientificSearchPanel({ scenarioContent }: ScientificSea
   };
 
   const sourceIcon = (source: string) => {
-    if (source === "pubmed") return <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-600 font-medium">PubMed</span>;
-    return <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 font-medium">SciELO</span>;
+    if (source === "pubmed") return <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary/100/10 text-primary font-medium">PubMed</span>;
+    return <span className="text-[10px] px-1.5 py-0.5 rounded bg-success/100/10 text-success font-medium">SciELO</span>;
   };
 
   return (

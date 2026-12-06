@@ -15,7 +15,7 @@ const TIERS = {
     product_id: "prod_U22MNDlQOLbcmr",
     price: "R$ 49",
     icon: GraduationCap,
-    color: "from-emerald-500 to-teal-500",
+    color: "from-mint/80 to-primary/70",
     features: [
       "Até 30 alunos",
       "3 salas simultâneas",
@@ -30,7 +30,7 @@ const TIERS = {
     product_id: "prod_U22Mmhx6hjqTAQ",
     price: "R$ 149",
     icon: Sparkles,
-    color: "from-primary to-accent",
+    color: "from-primary to-primary/60",
     popular: true,
     features: [
       "Até 150 alunos",
@@ -48,7 +48,7 @@ const TIERS = {
     product_id: "prod_U22M2hz40qmRsN",
     price: "R$ 399",
     icon: Building2,
-    color: "from-violet-500 to-purple-600",
+    color: "from-primary/80 to-mint/60",
     features: [
       "Alunos ilimitados",
       "Salas ilimitadas",
@@ -88,40 +88,39 @@ export default function Pricing() {
   };
 
   return (
-    <div className="min-h-screen bg-[hsl(25,30%,92%)] text-foreground overflow-x-hidden">
-      {/* Background */}
-      <div className="fixed inset-0 -z-10">
-        <div className="absolute inset-0 bg-gradient-to-br from-[hsl(30,40%,88%)] via-[hsl(25,25%,90%)] to-[hsl(210,30%,88%)]" />
-        <div className="absolute top-0 right-0 w-[60%] h-[60%] bg-gradient-to-bl from-[hsl(210,60%,85%)]/40 to-transparent rounded-full blur-3xl" />
+    <div className="relative min-h-screen bg-background text-foreground overflow-x-hidden selection:bg-primary/30">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[34rem] overflow-hidden">
+        <div className="bg-grid absolute inset-0 opacity-60" />
+        <div className="absolute left-1/2 top-0 h-72 w-[40rem] -translate-x-1/2 rounded-full bg-primary/25 blur-3xl" />
       </div>
 
       {/* Nav */}
       <nav className="fixed top-4 inset-x-0 z-50 flex justify-center px-4">
-        <div className="flex items-center gap-2 rounded-full bg-white/50 backdrop-blur-xl border border-white/60 shadow-lg shadow-black/5 px-4 py-2">
-          <button onClick={() => navigate("/")} className="flex items-center gap-2 rounded-full bg-primary/10 px-4 py-2">
-            <div className="h-8 w-8 rounded-xl bg-primary flex items-center justify-center">
+        <div className="flex items-center gap-2 surface-glass rounded-full border border-border/70 shadow-elevated px-4 py-2">
+          <button onClick={() => navigate("/")} aria-label="Voltar ao início" className="flex items-center gap-2 rounded-full bg-primary/10 px-4 py-2 hover:bg-primary/15 transition-colors">
+            <div className="h-8 w-8 rounded-xl bg-primary shadow-glow flex items-center justify-center">
               <GraduationCap className="h-4 w-4 text-primary-foreground" />
             </div>
-            <span className="font-bold text-sm text-primary">{t("app.name")}</span>
+            <span className="font-display font-bold text-sm text-foreground">{t("app.name")}</span>
           </button>
-          <span className="text-sm font-medium text-foreground/60 px-3">Planos</span>
+          <span className="text-sm font-medium text-muted-foreground px-3">Planos</span>
         </div>
       </nav>
 
       {/* Header */}
       <section className="pt-32 pb-16 px-6 text-center">
         <motion.div initial="hidden" animate="visible" variants={stagger} className="max-w-3xl mx-auto">
-          <motion.span variants={rise} className="inline-block rounded-full bg-primary/10 text-primary px-5 py-1.5 text-sm font-semibold mb-5">
+          <motion.span variants={rise} className="inline-block rounded-full border border-primary/30 bg-primary/10 text-primary px-4 py-1.5 text-xs font-semibold uppercase tracking-wider mb-5">
             Planos & Preços
           </motion.span>
-          <motion.h1 variants={rise} className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight mb-6">
+          <motion.h1 variants={rise} className="font-display text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight mb-6">
             Escolha o plano ideal
             <br />
-            <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+            <span className="text-gradient">
               para sua instituição
             </span>
           </motion.h1>
-          <motion.p variants={rise} className="text-lg text-foreground/60 max-w-xl mx-auto">
+          <motion.p variants={rise} className="text-lg text-muted-foreground max-w-xl mx-auto">
             Comece gratuitamente e escale conforme sua necessidade. Todos os planos incluem 14 dias de teste grátis.
           </motion.p>
         </motion.div>
@@ -144,10 +143,10 @@ export default function Pricing() {
                 <motion.div
                   key={key}
                   variants={rise}
-                  className={`relative rounded-3xl backdrop-blur-xl border p-8 flex flex-col transition-all duration-300 hover:-translate-y-1 ${
+                  className={`relative rounded-3xl border bg-card p-8 flex flex-col transition-all duration-300 hover:-translate-y-1 ${
                     isPopular
-                      ? "bg-white/70 border-primary/30 shadow-xl shadow-primary/10 scale-[1.03]"
-                      : "bg-white/50 border-white/60 shadow-sm hover:shadow-lg"
+                      ? "border-primary/60 shadow-glow md:scale-[1.03]"
+                      : "border-border/70 shadow-soft hover:border-primary/40 hover:shadow-elevated"
                   }`}
                 >
                   {isPopular && (
@@ -159,20 +158,20 @@ export default function Pricing() {
                   )}
 
                   <div className={`inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${tier.color} mb-5`}>
-                    <Icon className="h-6 w-6 text-white" />
+                    <Icon className="h-6 w-6 text-primary-foreground" />
                   </div>
 
-                  <h3 className="text-xl font-bold capitalize mb-1">{key}</h3>
+                  <h2 className="font-display text-xl font-semibold capitalize mb-1">{key}</h2>
 
                   <div className="flex items-baseline gap-1 mb-6">
-                    <span className="text-4xl font-extrabold">{tier.price}</span>
-                    <span className="text-foreground/50 text-sm">/mês</span>
+                    <span className="font-display text-4xl font-bold">{tier.price}</span>
+                    <span className="text-muted-foreground text-sm">/mês</span>
                   </div>
 
                   <ul className="space-y-3 mb-8 flex-1">
                     {tier.features.map((f, i) => (
-                      <li key={i} className="flex items-start gap-2.5 text-sm text-foreground/70">
-                        <Check className="h-4 w-4 text-primary mt-0.5 shrink-0" />
+                      <li key={i} className="flex items-start gap-2.5 text-sm text-muted-foreground">
+                        <Check className="h-4 w-4 text-mint mt-0.5 shrink-0" aria-hidden="true" />
                         {f}
                       </li>
                     ))}
@@ -184,13 +183,13 @@ export default function Pricing() {
                     disabled={loading === key}
                     className={`rounded-full w-full h-12 font-semibold transition-all ${
                       isPopular
-                        ? "shadow-lg shadow-primary/25 hover:shadow-xl"
-                        : "bg-foreground/90 hover:bg-foreground text-white"
+                        ? "shadow-glow"
+                        : ""
                     }`}
                     variant={isPopular ? "default" : "secondary"}
                   >
                     {loading === key ? (
-                      <div className="h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                      <div role="status" aria-label="Carregando" className="h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent" />
                     ) : (
                       <>
                         Assinar {key}

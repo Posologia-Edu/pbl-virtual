@@ -40,11 +40,11 @@ export default function CreateRoomDialog({ groups, onClose, onCreated }: Props) 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/20 backdrop-blur-sm">
-      <div className="clinical-card-elevated w-full max-w-md p-6 animate-fade-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="create-room-title">
+      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-elevated animate-scale-in">
         <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-foreground">Nova Sala PBL</h2>
-          <Button variant="ghost" size="icon" onClick={onClose} className="h-8 w-8">
+          <h2 id="create-room-title" className="font-display text-lg font-semibold text-foreground">Nova Sala PBL</h2>
+          <Button variant="ghost" size="icon" onClick={onClose} className="h-8 w-8" aria-label="Fechar">
             <X className="h-4 w-4" />
           </Button>
         </div>

@@ -32,13 +32,13 @@ function KPICard({ title, value, subtitle, icon: Icon, iconColor = "text-primary
   title: string; value: string | number; subtitle?: string; icon: any; iconColor?: string;
 }) {
   return (
-    <Card className="rounded-2xl border-border/50">
+    <Card className="card-premium">
       <CardHeader className="flex flex-row items-center justify-between pb-2">
         <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
         <Icon className={`h-4 w-4 ${iconColor}`} />
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-bold text-foreground">{value}</div>
+        <div className="font-display text-2xl font-semibold text-foreground">{value}</div>
         {subtitle && <p className="text-xs text-muted-foreground mt-1">{subtitle}</p>}
       </CardContent>
     </Card>
@@ -303,16 +303,17 @@ export default function AnalyticsDashboard() {
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
-          <h2 className="text-lg font-bold text-foreground">Dashboard de Analytics</h2>
+          <h2 className="font-display text-xl font-semibold text-foreground">Dashboard de Analytics</h2>
           <p className="text-sm text-muted-foreground">Visão completa do sistema — apenas superadmin</p>
         </div>
         <div className="flex items-center gap-2">
-          <div className="flex rounded-lg border border-border overflow-hidden">
+          <div className="flex rounded-xl border border-border/60 bg-card/60 overflow-hidden">
             {(["7d", "30d", "90d"] as Period[]).map(p => (
               <button
+                type="button"
                 key={p}
                 onClick={() => setPeriod(p)}
-                className={`px-3 py-1.5 text-xs font-medium transition-colors ${period === p ? "bg-primary text-primary-foreground" : "bg-background text-muted-foreground hover:bg-muted"}`}
+                className={`px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${period === p ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`}
               >
                 {p === "7d" ? "7 dias" : p === "30d" ? "30 dias" : "90 dias"}
               </button>
@@ -335,14 +336,14 @@ export default function AnalyticsDashboard() {
         {/* ═══ VISITANTES ═══ */}
         <TabsContent value="visitors" className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <KPICard title="Visitantes Únicos" value={uniqueVisitors} icon={Eye} iconColor="text-blue-500" />
-            <KPICard title="Total Registros" value={visitors.length} icon={Globe} iconColor="text-emerald-500" />
-            <KPICard title="CTAs Clicados" value={ctaRanking.reduce((s, r) => s + r.value, 0)} icon={MousePointerClick} iconColor="text-amber-500" />
-            <KPICard title="Idiomas" value={langRanking.length} icon={Languages} iconColor="text-violet-500" />
+            <KPICard title="Visitantes Únicos" value={uniqueVisitors} icon={Eye} iconColor="text-primary" />
+            <KPICard title="Total Registros" value={visitors.length} icon={Globe} iconColor="text-success" />
+            <KPICard title="CTAs Clicados" value={ctaRanking.reduce((s, r) => s + r.value, 0)} icon={MousePointerClick} iconColor="text-warning" />
+            <KPICard title="Idiomas" value={langRanking.length} icon={Languages} iconColor="text-mint" />
           </div>
 
           {/* Chart */}
-          <Card className="rounded-2xl border-border/50">
+          <Card className="card-premium">
             <CardHeader><CardTitle className="text-base">Visitantes por Dia</CardTitle></CardHeader>
             <CardContent>
               {visitorsByDay.length ? (
@@ -360,23 +361,23 @@ export default function AnalyticsDashboard() {
           </Card>
 
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            <Card className="rounded-2xl border-border/50">
+            <Card className="card-premium">
               <CardHeader><CardTitle className="text-base">Páginas Mais Visitadas</CardTitle></CardHeader>
               <CardContent><RankingTable data={pageRanking} columns={["Página", "Visitas"]} /></CardContent>
             </Card>
-            <Card className="rounded-2xl border-border/50">
+            <Card className="card-premium">
               <CardHeader><CardTitle className="text-base">CTAs Mais Clicados</CardTitle></CardHeader>
               <CardContent><RankingTable data={ctaRanking} columns={["CTA", "Cliques"]} /></CardContent>
             </Card>
-            <Card className="rounded-2xl border-border/50">
+            <Card className="card-premium">
               <CardHeader><CardTitle className="text-base">Origem de Tráfego (UTM)</CardTitle></CardHeader>
               <CardContent><RankingTable data={utmRanking} columns={["Source / Medium / Campaign", "Visitas"]} /></CardContent>
             </Card>
-            <Card className="rounded-2xl border-border/50">
+            <Card className="card-premium">
               <CardHeader><CardTitle className="text-base">Planos de Interesse</CardTitle></CardHeader>
               <CardContent><RankingTable data={planInterest} columns={["Plano", "Interesse"]} /></CardContent>
             </Card>
-            <Card className="rounded-2xl border-border/50">
+            <Card className="card-premium">
               <CardHeader><CardTitle className="text-base">Idiomas Preferidos</CardTitle></CardHeader>
               <CardContent><RankingTable data={langRanking} columns={["Idioma", "Visitantes"]} /></CardContent>
             </Card>
@@ -386,13 +387,13 @@ export default function AnalyticsDashboard() {
         {/* ═══ USO DE IA ═══ */}
         <TabsContent value="ai" className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <KPICard title="Requisições" value={totalAiRequests} icon={Zap} iconColor="text-amber-500" />
-            <KPICard title="Tokens (Input)" value={totalTokensIn.toLocaleString("pt-BR")} icon={Cpu} iconColor="text-blue-500" />
-            <KPICard title="Tokens (Output)" value={totalTokensOut.toLocaleString("pt-BR")} icon={Cpu} iconColor="text-emerald-500" />
-            <KPICard title="Custo Estimado" value={`$ ${totalCost.toFixed(2)}`} icon={DollarSign} iconColor="text-green-500" />
+            <KPICard title="Requisições" value={totalAiRequests} icon={Zap} iconColor="text-warning" />
+            <KPICard title="Tokens (Input)" value={totalTokensIn.toLocaleString("pt-BR")} icon={Cpu} iconColor="text-primary" />
+            <KPICard title="Tokens (Output)" value={totalTokensOut.toLocaleString("pt-BR")} icon={Cpu} iconColor="text-success" />
+            <KPICard title="Custo Estimado" value={`$ ${totalCost.toFixed(2)}`} icon={DollarSign} iconColor="text-success" />
           </div>
 
-          <Card className="rounded-2xl border-border/50">
+          <Card className="card-premium">
             <CardHeader><CardTitle className="text-base">Uso Diário de IA</CardTitle></CardHeader>
             <CardContent>
               {aiByDay.length ? (
@@ -410,7 +411,7 @@ export default function AnalyticsDashboard() {
           </Card>
 
           <div className="grid gap-6 md:grid-cols-2">
-            <Card className="rounded-2xl border-border/50">
+            <Card className="card-premium">
               <CardHeader><CardTitle className="text-base">Por Tipo de Prompt</CardTitle></CardHeader>
               <CardContent>
                 {aiByPromptType.length ? (
@@ -426,7 +427,7 @@ export default function AnalyticsDashboard() {
                 ) : <p className="text-sm text-muted-foreground text-center py-8">Sem dados</p>}
               </CardContent>
             </Card>
-            <Card className="rounded-2xl border-border/50">
+            <Card className="card-premium">
               <CardHeader><CardTitle className="text-base">Por Provedor / Modelo</CardTitle></CardHeader>
               <CardContent>
                 {aiByModel.length ? (
@@ -448,10 +449,10 @@ export default function AnalyticsDashboard() {
         {/* ═══ PLATAFORMA ═══ */}
         <TabsContent value="platform" className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <KPICard title="Total de Usuários" value={platformCounts.users} subtitle={`+${platformCounts.recentUsers} nos últimos 7 dias`} icon={Users} iconColor="text-blue-500" />
-            <KPICard title="Professores" value={platformCounts.professors} icon={GraduationCap} iconColor="text-emerald-500" />
-            <KPICard title="Alunos" value={platformCounts.students} icon={Users} iconColor="text-violet-500" />
-            <KPICard title="Admins Institucionais" value={platformCounts.instAdmins} icon={Building2} iconColor="text-amber-500" />
+            <KPICard title="Total de Usuários" value={platformCounts.users} subtitle={`+${platformCounts.recentUsers} nos últimos 7 dias`} icon={Users} iconColor="text-primary" />
+            <KPICard title="Professores" value={platformCounts.professors} icon={GraduationCap} iconColor="text-success" />
+            <KPICard title="Alunos" value={platformCounts.students} icon={Users} iconColor="text-mint" />
+            <KPICard title="Admins Institucionais" value={platformCounts.instAdmins} icon={Building2} iconColor="text-warning" />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -472,14 +473,14 @@ export default function AnalyticsDashboard() {
         {/* ═══ ENGAJAMENTO ═══ */}
         <TabsContent value="engagement" className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <KPICard title="Salas Ativas" value={engagement.activeRooms} subtitle={`${engagement.inactiveRooms} inativas`} icon={DoorOpen} iconColor="text-green-500" />
-            <KPICard title="Média Alunos/Turma" value={engagement.avgStudentsPerGroup} icon={Users} iconColor="text-blue-500" />
-            <KPICard title="Média Cenários/Curso" value={engagement.avgScenariosPerCourse} icon={FileText} iconColor="text-violet-500" />
-            <KPICard title="Badges Concedidos" value={engagement.totalBadges} icon={Award} iconColor="text-amber-500" />
+            <KPICard title="Salas Ativas" value={engagement.activeRooms} subtitle={`${engagement.inactiveRooms} inativas`} icon={DoorOpen} iconColor="text-success" />
+            <KPICard title="Média Alunos/Turma" value={engagement.avgStudentsPerGroup} icon={Users} iconColor="text-primary" />
+            <KPICard title="Média Cenários/Curso" value={engagement.avgScenariosPerCourse} icon={FileText} iconColor="text-mint" />
+            <KPICard title="Badges Concedidos" value={engagement.totalBadges} icon={Award} iconColor="text-warning" />
           </div>
 
           <div className="grid gap-6 md:grid-cols-2">
-            <Card className="rounded-2xl border-border/50">
+            <Card className="card-premium">
               <CardHeader><CardTitle className="text-base">Salas: Ativas vs Inativas</CardTitle></CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={250}>
@@ -501,7 +502,7 @@ export default function AnalyticsDashboard() {
               </CardContent>
             </Card>
 
-            <Card className="rounded-2xl border-border/50">
+            <Card className="card-premium">
               <CardHeader><CardTitle className="text-base">Badges por Categoria</CardTitle></CardHeader>
               <CardContent>
                 {engagement.badgesByCategory.length ? (

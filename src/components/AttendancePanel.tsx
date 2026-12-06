@@ -352,11 +352,11 @@ export default function AttendancePanel({
         {!isProfessor && sessionId && (
           <div className="space-y-2">
             {alreadyCheckedIn ? (
-              <div className="flex items-center gap-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 px-4 py-3">
-                <Check className="h-5 w-5 text-emerald-600" />
+              <div className="flex items-center gap-2 rounded-xl bg-success/100/10 border border-emerald-500/20 px-4 py-3">
+                <Check className="h-5 w-5 text-success" />
                 <div>
-                  <p className="text-sm font-medium text-emerald-700">Presença registrada</p>
-                  <p className="text-xs text-emerald-600/70">
+                  <p className="text-sm font-medium text-success">Presença registrada</p>
+                  <p className="text-xs text-success/70">
                     {records.find((r) => r.student_id === user?.id)?.method === "geolocation"
                       ? "Via geolocalização"
                       : records.find((r) => r.student_id === user?.id)?.method === "qrcode"
@@ -469,15 +469,15 @@ export default function AttendancePanel({
                     <div
                       key={p.student_id}
                       className={`flex items-center gap-3 rounded-lg px-3 py-2 transition-colors ${
-                        isPresent ? "bg-emerald-500/5" : "bg-muted/20"
+                        isPresent ? "bg-success/100/5" : "bg-muted/20"
                       }`}
                     >
-                      <div className={`h-2 w-2 rounded-full ${isPresent ? "bg-emerald-500" : "bg-muted-foreground/30"}`} />
+                      <div className={`h-2 w-2 rounded-full ${isPresent ? "bg-success/100" : "bg-muted-foreground/30"}`} />
                       <span className="text-sm flex-1 truncate">{p.full_name}</span>
                       {isPresent ? (
                         <div className="flex items-center gap-1.5">
-                          {record?.method === "geolocation" && <MapPin className="h-3 w-3 text-emerald-600" />}
-                          {record?.method === "qrcode" && <QrCode className="h-3 w-3 text-emerald-600" />}
+                          {record?.method === "geolocation" && <MapPin className="h-3 w-3 text-success" />}
+                          {record?.method === "qrcode" && <QrCode className="h-3 w-3 text-success" />}
                           <Clock className="h-3 w-3 text-muted-foreground" />
                           <span className="text-[10px] text-muted-foreground">
                             {new Date(record!.checked_in_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}

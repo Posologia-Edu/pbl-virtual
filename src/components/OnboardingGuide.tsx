@@ -187,7 +187,7 @@ export default function OnboardingGuide({ onStepChange, onComplete, isVisible }:
     return (
       <button
         onClick={handleReopen}
-        className="fixed bottom-6 right-6 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg hover:scale-105 transition-transform"
+        aria-label="Abrir guia de onboarding" className="fixed bottom-6 right-6 z-50 flex h-12 w-12 shadow-glow items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg hover:scale-105 transition-transform"
       >
         <Sparkles className="h-5 w-5" />
       </button>
@@ -204,28 +204,33 @@ export default function OnboardingGuide({ onStepChange, onComplete, isVisible }:
         className="fixed right-4 top-4 bottom-4 z-50 w-80 flex flex-col rounded-2xl border border-border bg-card shadow-2xl overflow-hidden"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-border px-4 py-3 bg-primary/5">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-primary" />
-            <span className="text-sm font-semibold text-foreground">Guia de Onboarding</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <span className="text-[10px] font-medium text-muted-foreground">
-              {currentStep + 1}/{ONBOARDING_STEPS.length}
-            </span>
-            <button onClick={handleDismiss} className="ml-1 rounded-lg p-1 hover:bg-muted transition-colors">
-              <X className="h-3.5 w-3.5 text-muted-foreground" />
-            </button>
+        <div className="relative overflow-hidden border-b border-border px-4 py-3">
+          <div className="pointer-events-none absolute -right-8 -top-10 h-24 w-24 rounded-full bg-primary/20 blur-2xl" />
+          <div className="relative flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/15 ring-1 ring-primary/30">
+                <Sparkles className="h-4 w-4 text-primary" />
+              </span>
+              <span className="font-display text-sm font-semibold text-foreground">Guia de Onboarding</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="text-[10px] font-medium tabular-nums text-muted-foreground">
+                {currentStep + 1}/{ONBOARDING_STEPS.length}
+              </span>
+              <button onClick={handleDismiss} aria-label="Minimizar guia" className="ml-1 rounded-lg p-1 transition-colors hover:bg-muted">
+                <X className="h-3.5 w-3.5 text-muted-foreground" />
+              </button>
+            </div>
           </div>
         </div>
 
         {/* Progress */}
         <div className="px-4 pt-3">
-          <Progress value={progress} className="h-1.5" />
+          <Progress value={progress} className="h-1" />
         </div>
 
         {/* Step content */}
-        <div className="flex-1 overflow-auto p-4">
+        <div className="flex-1 overflow-auto p-5">
           <AnimatePresence mode="wait">
             <motion.div
               key={step.id}
@@ -235,17 +240,17 @@ export default function OnboardingGuide({ onStepChange, onComplete, isVisible }:
               transition={{ duration: 0.2 }}
               className="space-y-4"
             >
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10">
-                <step.icon className="h-6 w-6 text-primary" />
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 shadow-glow ring-1 ring-primary/25">
+                <step.icon className="h-7 w-7 text-primary" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-foreground">{step.title}</h3>
+                <h3 className="font-display text-lg font-bold text-foreground">{step.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.description}</p>
               </div>
 
               {step.action && (
-                <div className="rounded-xl bg-primary/5 border border-primary/10 px-3 py-2">
-                  <p className="text-xs font-medium text-primary flex items-center gap-1.5">
+                <div className="rounded-xl border border-primary/20 bg-primary/10 px-3 py-2.5">
+                  <p className="flex items-center gap-1.5 text-xs font-medium text-primary">
                     <ChevronRight className="h-3 w-3" />
                     {step.action}
                   </p>
@@ -255,54 +260,50 @@ export default function OnboardingGuide({ onStepChange, onComplete, isVisible }:
           </AnimatePresence>
         </div>
 
-        {/* Step list (collapsed) */}
-        <div className="border-t border-border px-4 py-2 max-h-32 overflow-auto">
-          <div className="space-y-0.5">
-            {ONBOARDING_STEPS.map((s, i) => (
-              <button
-                key={s.id}
-                onClick={() => setCurrentStep(i)}
-                className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-[11px] transition-colors ${
-                  i === currentStep
-                    ? "bg-primary/10 text-primary font-medium"
-                    : i < currentStep
-                    ? "text-muted-foreground/60"
-                    : "text-muted-foreground hover:bg-muted"
-                }`}
-              >
-                {i < currentStep ? (
-                  <CheckCircle2 className="h-3 w-3 text-primary/60 shrink-0" />
-                ) : (
-                  <s.icon className="h-3 w-3 shrink-0" />
-                )}
-                <span className="truncate">{s.title}</span>
-              </button>
-            ))}
-          </div>
+        {/* Progress dots */}
+        <div className="flex items-center justify-center gap-1.5 px-4 pb-3" role="tablist" aria-label="Etapas do guia">
+          {ONBOARDING_STEPS.map((s, i) => (
+            <button
+              key={s.id}
+              role="tab"
+              aria-selected={i === currentStep}
+              aria-label={`Etapa ${i + 1}: ${s.title}`}
+              title={s.title}
+              onClick={() => setCurrentStep(i)}
+              className={`h-1.5 rounded-full transition-all ${
+                i === currentStep ? "w-6 bg-primary" : i < currentStep ? "w-1.5 bg-primary/50" : "w-1.5 bg-border hover:bg-muted-foreground/40"
+              }`}
+            />
+          ))}
         </div>
 
         {/* Navigation */}
-        <div className="border-t border-border p-4 flex gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handlePrev}
-            disabled={currentStep === 0}
-            className="flex-1 rounded-xl"
-          >
-            Anterior
-          </Button>
-          <Button
-            size="sm"
-            onClick={handleNext}
-            className="flex-1 rounded-xl gap-1"
-          >
-            {currentStep === ONBOARDING_STEPS.length - 1 ? (
-              <>Ver Planos <ArrowRight className="h-3.5 w-3.5" /></>
-            ) : (
-              <>Próximo <ArrowRight className="h-3.5 w-3.5" /></>
-            )}
-          </Button>
+        <div className="border-t border-border p-4">
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handlePrev}
+              disabled={currentStep === 0}
+              className="flex-1 rounded-xl"
+            >
+              Anterior
+            </Button>
+            <Button
+              size="sm"
+              onClick={handleNext}
+              className="flex-1 gap-1 rounded-xl shadow-glow"
+            >
+              {currentStep === ONBOARDING_STEPS.length - 1 ? (
+                <>Ver Planos <ArrowRight className="h-3.5 w-3.5" /></>
+              ) : (
+                <>Próximo <ArrowRight className="h-3.5 w-3.5" /></>
+              )}
+            </Button>
+          </div>
+          <button onClick={handleDismiss} className="mt-2 w-full text-center text-[11px] text-muted-foreground transition-colors hover:text-foreground">
+            Pular guia
+          </button>
         </div>
       </motion.div>
     </AnimatePresence>

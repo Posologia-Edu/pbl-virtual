@@ -1,4 +1,7 @@
 import { useEffect, useState, useMemo, useRef } from "react";
+import PageHeader from "@/components/premium/PageHeader";
+import EmptyState from "@/components/premium/EmptyState";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import Layout from "@/components/Layout";
@@ -234,20 +237,18 @@ export default function Reports() {
     <Layout>
       <div className="flex-1 overflow-auto print:overflow-visible">
         {/* Header */}
-        <div className="border-b border-border/60 bg-gradient-to-br from-primary/[0.04] to-transparent px-6 py-6 lg:px-10 lg:py-8 print:bg-transparent print:border-0">
+        <div className="px-6 pt-8 pb-4 lg:px-10 print:pt-0">
           <div className="max-w-7xl mx-auto">
-            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-widest text-primary/70 mb-1">Analytics</p>
-                <h1 className="text-2xl font-bold text-foreground tracking-tight">Relatórios de Desempenho</h1>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Acompanhe a evolução dos alunos ao longo dos problemas
-                </p>
-              </div>
-              <Button onClick={handleExportPDF} variant="outline" className="gap-2 rounded-xl self-start sm:self-auto print:hidden">
-                <Download className="h-4 w-4" /> Exportar PDF
-              </Button>
-            </div>
+            <PageHeader
+              eyebrow="Analytics"
+              title="Relatórios de Desempenho"
+              description="Acompanhe a evolução dos alunos ao longo dos problemas"
+              actions={
+                <Button onClick={handleExportPDF} variant="outline" className="gap-2 rounded-xl print:hidden">
+                  <Download className="h-4 w-4" /> Exportar PDF
+                </Button>
+              }
+            />
           </div>
         </div>
 
@@ -319,25 +320,16 @@ export default function Reports() {
             <TabsContent value="performance">
         <div ref={reportRef}>
           {!selectedRoom ? (
-            <div className="clinical-card flex flex-col items-center justify-center py-16 text-center">
-              <BarChart3 className="h-12 w-12 text-muted-foreground/30 mb-4" />
-              <h3 className="text-base font-semibold text-foreground mb-1">Selecione uma sala</h3>
-              <p className="text-sm text-muted-foreground">
-                Escolha uma sala para visualizar os relatórios de desempenho.
-              </p>
-            </div>
+            <EmptyState icon={BarChart3} title="Selecione uma sala" description="Escolha uma sala para visualizar os relatórios de desempenho." />
           ) : loading ? (
-            <div className="flex items-center justify-center py-16">
-              <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+            <div className="space-y-4" aria-busy="true" aria-label="Carregando">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {[0, 1, 2, 3].map(i => <Skeleton key={i} className="h-20 rounded-2xl" />)}
+              </div>
+              <Skeleton className="h-64 rounded-2xl" />
             </div>
           ) : problemNumbers.length === 0 ? (
-            <div className="clinical-card flex flex-col items-center justify-center py-16 text-center">
-              <BarChart3 className="h-12 w-12 text-muted-foreground/30 mb-4" />
-              <h3 className="text-base font-semibold text-foreground mb-1">Sem dados arquivados</h3>
-              <p className="text-sm text-muted-foreground">
-                Arquive avaliações na sessão PBL para gerar relatórios.
-              </p>
-            </div>
+            <EmptyState icon={BarChart3} title="Sem dados arquivados" description="Arquive avaliações na sessão PBL para gerar relatórios." />
           ) : (
             <div className="space-y-6 animate-fade-in">
               {/* Stats cards */}
@@ -382,17 +374,17 @@ export default function Reports() {
                         <Line
                           type="monotone"
                           dataKey="Abertura"
-                          stroke="hsl(var(--clinical-warning))"
+                          stroke="hsl(var(--warning))"
                           strokeWidth={2}
-                          dot={{ fill: "hsl(var(--clinical-warning))", r: 4 }}
+                          dot={{ fill: "hsl(var(--warning))", r: 4 }}
                           activeDot={{ r: 6 }}
                         />
                         <Line
                           type="monotone"
                           dataKey="Fechamento"
-                          stroke="hsl(var(--clinical-success))"
+                          stroke="hsl(var(--success))"
                           strokeWidth={2}
-                          dot={{ fill: "hsl(var(--clinical-success))", r: 4 }}
+                          dot={{ fill: "hsl(var(--success))", r: 4 }}
                           activeDot={{ r: 6 }}
                         />
                       </LineChart>
@@ -428,8 +420,8 @@ export default function Reports() {
                             formatter={(value: number) => [`${value}%`]}
                           />
                           <Legend />
-                          <Bar dataKey="Abertura" fill="hsl(var(--clinical-warning))" radius={[4, 4, 0, 0]} />
-                          <Bar dataKey="Fechamento" fill="hsl(var(--clinical-success))" radius={[4, 4, 0, 0]} />
+                          <Bar dataKey="Abertura" fill="hsl(var(--warning))" radius={[4, 4, 0, 0]} />
+                          <Bar dataKey="Fechamento" fill="hsl(var(--success))" radius={[4, 4, 0, 0]} />
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
@@ -612,9 +604,9 @@ function Fragment({ children, ...props }: { children: React.ReactNode; [key: str
 
 function StatCard({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
   return (
-    <div className="clinical-card p-4 text-center">
+    <div className="card-premium p-4 text-center">
       <p className="text-[11px] text-muted-foreground mb-1">{label}</p>
-      <p className={`text-xl font-bold ${highlight ? "text-[hsl(var(--clinical-success))]" : "text-foreground"}`}>
+      <p className={`font-display text-xl font-semibold ${highlight ? "text-success" : "text-foreground"}`}>
         {value}
       </p>
     </div>
@@ -625,9 +617,9 @@ function ScoreBadge({ value }: { value: number | null }) {
   if (value === null) return <span className="text-muted-foreground/40">—</span>;
   const color =
     value >= 75
-      ? "text-[hsl(var(--clinical-success))] bg-[hsl(var(--clinical-success))]/10"
+      ? "text-success bg-success/10"
       : value >= 50
-      ? "text-[hsl(var(--clinical-warning))] bg-[hsl(var(--clinical-warning))]/10"
+      ? "text-warning bg-warning/10"
       : "text-destructive bg-destructive/10";
   return (
     <span className={`inline-block rounded-lg px-2 py-0.5 text-xs font-semibold ${color}`}>

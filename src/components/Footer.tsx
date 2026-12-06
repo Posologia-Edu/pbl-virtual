@@ -35,18 +35,19 @@ export default function Footer() {
   ];
 
   return (
-    <footer className="bg-[hsl(215,28%,12%)] text-[hsl(214,18%,75%)] pt-14 pb-8 px-6">
+    <footer className="relative border-t border-border/70 bg-card/40 text-muted-foreground pt-14 pb-8 px-6">
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent" />
       <div className="mx-auto max-w-6xl">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 mb-12">
           {/* Brand */}
           <div>
             <div className="flex items-center gap-2 mb-4">
-              <div className="h-8 w-8 rounded-xl bg-primary flex items-center justify-center">
+              <div className="h-8 w-8 rounded-xl bg-primary shadow-glow flex items-center justify-center">
                 <GraduationCap className="h-4 w-4 text-primary-foreground" />
               </div>
-              <span className="font-bold text-white text-base">{t("app.name")}</span>
+              <span className="font-display font-bold text-foreground text-base">{t("app.name")}</span>
             </div>
-            <p className="text-sm leading-relaxed text-[hsl(214,18%,55%)]">
+            <p className="text-sm leading-relaxed text-muted-foreground">
               Plataforma de aprendizagem baseada em problemas para profissionais de saúde, educadores e pesquisadores.
             </p>
           </div>
@@ -54,13 +55,13 @@ export default function Footer() {
           {/* Link columns */}
           {columns.map((col) => (
             <div key={col.title}>
-              <h4 className="font-bold text-white text-sm mb-4">{col.title}</h4>
+              <h2 className="font-display font-semibold text-foreground text-sm mb-4">{col.title}</h2>
               <ul className="space-y-2.5">
                 {col.links.map((link) => (
                   <li key={link.label}>
                     <button
                       onClick={() => navigate(link.href)}
-                      className="text-sm hover:text-white transition-colors"
+                      className="rounded text-sm text-muted-foreground hover:text-foreground transition-colors"
                     >
                       {link.label}
                     </button>
@@ -72,7 +73,7 @@ export default function Footer() {
         </div>
 
         {/* Bottom bar */}
-        <div className="border-t border-[hsl(215,25%,20%)] pt-6 text-center text-xs text-[hsl(214,18%,45%)]">
+        <div className="border-t border-border/70 pt-6 text-center text-xs text-muted-foreground">
           <p>
             © {new Date().getFullYear()} {t("app.name")}. Todos os direitos reservados. — Desenvolvido por Sérgio Araújo. Posologia Produções
           </p>

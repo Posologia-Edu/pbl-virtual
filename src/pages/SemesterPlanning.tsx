@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
+import PageHeader from "@/components/premium/PageHeader";
+import EmptyState from "@/components/premium/EmptyState";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -153,8 +155,8 @@ export default function SemesterPlanning() {
   };
 
   const statusColors: Record<string, string> = {
-    scheduled: "bg-blue-500",
-    completed: "bg-emerald-500",
+    scheduled: "bg-primary",
+    completed: "bg-success",
     cancelled: "bg-muted-foreground/40",
   };
 
@@ -171,20 +173,16 @@ export default function SemesterPlanning() {
     <Layout>
       <div className="max-w-6xl mx-auto px-4 py-6 space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-              <CalendarDays className="h-6 w-6 text-primary" />
-              Planejamento de Semestre
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Organize as sessões PBL ao longo do semestre
-            </p>
-          </div>
-          <Button onClick={openNewDialog} className="gap-2">
-            <Plus className="h-4 w-4" /> Nova Sessão
-          </Button>
-        </div>
+        <PageHeader
+          eyebrow={<><CalendarDays className="h-3 w-3" /> Calendário</>}
+          title="Planejamento de Semestre"
+          description="Organize as sessões PBL ao longo do semestre"
+          actions={
+            <Button onClick={openNewDialog} className="gap-2 shadow-glow">
+              <Plus className="h-4 w-4" /> Nova Sessão
+            </Button>
+          }
+        />
 
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-6">
           {/* Calendar */}
@@ -222,8 +220,8 @@ export default function SemesterPlanning() {
             {/* Legend */}
             <div className="flex items-center gap-4 mt-4 text-xs text-muted-foreground">
               <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-primary/20" /> Com sessões</span>
-              <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-blue-500" /> Agendada</span>
-              <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Concluída</span>
+              <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-primary" /> Agendada</span>
+              <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-success" /> Concluída</span>
               <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-muted-foreground/40" /> Cancelada</span>
             </div>
           </div>
@@ -240,13 +238,12 @@ export default function SemesterPlanning() {
             </div>
 
             {selectedDaySessions.length === 0 ? (
-              <div className="flex flex-col items-center py-8 text-center text-muted-foreground">
-                <CalendarDays className="h-8 w-8 mb-2 opacity-30" />
-                <p className="text-sm">Nenhuma sessão agendada.</p>
-                <Button variant="outline" size="sm" className="mt-3 gap-1" onClick={openNewDialog}>
-                  <Plus className="h-3 w-3" /> Agendar
-                </Button>
-              </div>
+              <EmptyState
+                compact
+                icon={CalendarDays}
+                title="Nenhuma sessão agendada."
+                action={<Button variant="outline" size="sm" className="gap-1" onClick={openNewDialog}><Plus className="h-3 w-3" /> Agendar</Button>}
+              />
             ) : (
               <div className="space-y-2">
                 {selectedDaySessions.map((s) => {

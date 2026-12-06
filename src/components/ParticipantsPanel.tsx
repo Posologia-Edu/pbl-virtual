@@ -34,8 +34,8 @@ interface Props {
 }
 
 const roleConfig = {
-  coordinator: { label: "Coordenador", icon: Crown, color: "bg-amber-500/15 text-amber-600 border-amber-500/30" },
-  reporter: { label: "Relator", icon: FileEdit, color: "bg-emerald-500/15 text-emerald-600 border-emerald-500/30" },
+  coordinator: { label: "Coordenador", icon: Crown, color: "bg-warning/15 text-warning border-warning/30" },
+  reporter: { label: "Relator", icon: FileEdit, color: "bg-success/15 text-success border-success/30" },
   participant: { label: "Participante", icon: User, color: "bg-secondary text-muted-foreground border-border" },
 };
 
@@ -299,7 +299,7 @@ export default function ParticipantsPanel({
               <Icon className="h-3.5 w-3.5 text-primary" />
               <span
                 className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-card ${
-                  isOnline ? "bg-emerald-500" : "bg-muted-foreground/40"
+                  isOnline ? "bg-success" : "bg-muted-foreground/40"
                 }`}
               />
             </div>
@@ -337,10 +337,10 @@ export default function ParticipantsPanel({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onClick={() => onAssignRole(p.student_id, "coordinator")}>
-                    <Crown className="mr-2 h-3.5 w-3.5 text-amber-600" /> Coordenador
+                    <Crown className="mr-2 h-3.5 w-3.5 text-warning" /> Coordenador
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => onAssignRole(p.student_id, "reporter")}>
-                    <FileEdit className="mr-2 h-3.5 w-3.5 text-emerald-600" /> Relator
+                    <FileEdit className="mr-2 h-3.5 w-3.5 text-success" /> Relator
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => onAssignRole(p.student_id, "none")}>
                     <User className="mr-2 h-3.5 w-3.5" /> Participante

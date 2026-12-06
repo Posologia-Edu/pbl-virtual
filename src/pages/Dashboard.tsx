@@ -10,7 +10,7 @@ import {
   Plus, Users, DoorOpen, BookOpen, Activity,
   GraduationCap, Building2, AlertTriangle, Settings,
   TrendingUp, Clock, FileText, BarChart3, Eye,
-  CheckCircle2, XCircle, Layers,
+  CheckCircle2, XCircle, Layers, ArrowRight, PlayCircle,
 } from "lucide-react";
 import CreateRoomDialog from "@/components/CreateRoomDialog";
 import BadgesPanel from "@/components/BadgesPanel";
@@ -21,6 +21,9 @@ import {
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
+import PageHeader from "@/components/premium/PageHeader";
+import EmptyState from "@/components/premium/EmptyState";
 
 export default function Dashboard() {
   const { user, isAdmin, isProfessor, isStudent, isInstitutionAdmin, profile, subscription, isDemoUser } = useAuth();
@@ -44,6 +47,7 @@ export default function Dashboard() {
   const [groupMembers, setGroupMembers] = useState<any[]>([]);
   const [roomScenarios, setRoomScenarios] = useState<any[]>([]);
   const [tutorialSessions, setTutorialSessions] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
   const isAdminView = isAdmin || isInstitutionAdmin;
 
@@ -66,6 +70,7 @@ export default function Dashboard() {
       if (coursesRes.data) setCourses(coursesRes.data as any[]);
       if (institutionsRes.data) setInstitutions(institutionsRes.data as any[]);
       if (sessionsRes.data) setTutorialSessions(sessionsRes.data as any[]);
+      setLoading(false);
     };
     fetchData();
   }, [user, isProfessor, isAdmin, isInstitutionAdmin]);
@@ -145,26 +150,18 @@ export default function Dashboard() {
   };
 
   const recentSessions = tutorialSessions.slice(0, 5);
+  const activeSessionList = tutorialSessions.filter(s => s.status === "active");
 
   return (
     <Layout>
-      <div className="flex-1 overflow-auto">
-        {/* Header */}
-        <div className="border-b border-border/60 bg-gradient-to-br from-primary/[0.04] to-transparent px-6 py-8 lg:px-10 lg:py-10">
-          <div className="max-w-7xl mx-auto">
-            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-              <div className="animate-fade-in">
-                <p className="text-xs font-semibold uppercase tracking-widest text-primary/70 mb-1">
-                  {isInstitutionAdmin ? t("roles.admin") : isProfessor ? t("roles.professor") : isAdmin ? t("roles.admin") : t("roles.studentFull")}
-                </p>
-                <h1 className="text-3xl font-bold text-foreground tracking-tight">
-                  {t("dashboard.greeting", { name: profile?.full_name?.split(" ")[0] || "User" })}
-                </h1>
-                <p className="mt-1.5 text-sm text-muted-foreground">
-                  {isInstitutionAdmin ? t("dashboard.institutionAdminSubtitle") : isProfessor ? t("dashboard.professorSubtitle") : isAdmin ? t("dashboard.adminSubtitle") : t("dashboard.studentSubtitle")}
-                </p>
-              </div>
-              <div className="flex gap-2 self-start sm:self-auto">
+      <div className="flex-1 overflow-auto pb-10">
+        <div className="px-6 pt-8 lg:px-10 lg:pt-10 max-w-7xl mx-auto">
+          <PageHeader
+            eyebrow={isInstitutionAdmin ? t("roles.admin") : isProfessor ? t("roles.professor") : isAdmin ? t("roles.admin") : t("roles.studentFull")}
+            title={t("dashboard.greeting", { name: profile?.full_name?.split(" ")[0] || "User" })}
+            description={isInstitutionAdmin ? t("dashboard.institutionAdminSubtitle") : isProfessor ? t("dashboard.professorSubtitle") : isAdmin ? t("dashboard.adminSubtitle") : t("dashboard.studentSubtitle")}
+            actions={
+              <>
                 {isStudent && (
                   <Button variant="outline" onClick={() => navigate("/student-dashboard")} className="rounded-xl gap-2">
                     <GraduationCap className="h-4 w-4" /> Meu Painel
@@ -175,21 +172,21 @@ export default function Dashboard() {
                     <Button variant="outline" onClick={() => navigate("/semester")} className="rounded-xl gap-2">
                       <Clock className="h-4 w-4" /> Planejamento
                     </Button>
-                    <Button onClick={() => setShowCreateRoom(true)} className="rounded-xl shadow-sm gap-2">
+                    <Button onClick={() => setShowCreateRoom(true)} className="rounded-xl gap-2 shadow-glow">
                       <Plus className="h-4 w-4" /> {t("dashboard.newRoom")}
                     </Button>
                   </>
                 )}
-              </div>
-            </div>
-          </div>
+              </>
+            }
+          />
         </div>
 
         {/* Content */}
         <div className="px-6 py-6 lg:px-10 lg:py-8 max-w-7xl mx-auto space-y-8">
           {/* Demo user upgrade banner */}
           {isDemoUser && (
-            <div className="clinical-card p-6 border-primary/30 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent animate-fade-in">
+            <div className="card-premium p-6 border-primary/30 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent animate-fade-in">
               <div className="flex items-start gap-4">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/15">
                   <GraduationCap className="h-6 w-6 text-primary" />
@@ -212,7 +209,7 @@ export default function Dashboard() {
             </div>
           )}
           {isInstitutionAdmin && !subscription.institutionId && rooms.length === 0 && (
-            <div className="clinical-card p-6 border-primary/30 bg-primary/5 animate-fade-in">
+            <div className="card-premium p-6 border-primary/30 bg-primary/5 animate-fade-in">
               <div className="flex items-start gap-4">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10">
                   <AlertTriangle className="h-5 w-5 text-primary" />
@@ -228,10 +225,57 @@ export default function Dashboard() {
             </div>
           )}
 
+          {loading && (
+            <div className="grid gap-4 grid-cols-2 lg:grid-cols-4" aria-busy="true" aria-label="Carregando">
+              {[0, 1, 2, 3].map(i => <Skeleton key={i} className="h-24 rounded-2xl" />)}
+            </div>
+          )}
+
+          {/* O que fazer agora */}
+          {!loading && (activeSessionList.length > 0 || (isProfessor && roomsWithoutScenario > 0)) && (
+            <section aria-labelledby="do-now" className="animate-fade-up">
+              <h2 id="do-now" className="mb-3 font-display text-sm font-semibold uppercase tracking-wider text-muted-foreground">O que fazer agora</h2>
+              <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+                {activeSessionList.slice(0, 3).map(s => {
+                  const room = allRooms.find(r => r.id === s.room_id);
+                  return (
+                    <button
+                      key={s.id}
+                      onClick={() => navigate(`/session/${s.room_id}`)}
+                      className="card-premium group flex items-center gap-3 border-success/30 bg-success/5 p-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-success/15 text-success">
+                        <PlayCircle className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-success">Sessão ativa</p>
+                        <p className="truncate text-sm font-medium text-foreground">{room?.name || "Sala"}{s.label ? ` — ${s.label}` : ""}</p>
+                      </div>
+                      <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                    </button>
+                  );
+                })}
+                {isProfessor && roomsWithoutScenario > 0 && (
+                  <div className="card-premium flex items-center gap-3 border-warning/30 bg-warning/5 p-4">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-warning/15 text-warning">
+                      <AlertTriangle className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-warning">Pendente</p>
+                      <p className="text-sm font-medium text-foreground">
+                        {roomsWithoutScenario} {roomsWithoutScenario === 1 ? "sala sem cenário" : "salas sem cenário"}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
+
           {/* KPI Grid — visible for admin roles */}
           {isAdminView && (
             <div className="animate-fade-in">
-              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-4">Indicadores Gerais</h2>
+              <h2 className="font-display text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-4">Indicadores Gerais</h2>
               <div className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
                 <KpiCard icon={Activity} label="Salas Ativas" value={activeRooms} color="primary" />
                 <KpiCard icon={XCircle} label="Salas Encerradas" value={endedRooms} color="muted" />
@@ -246,14 +290,14 @@ export default function Dashboard() {
           {/* Second row of insights */}
           {isAdminView && (
             <div className="grid gap-4 grid-cols-1 md:grid-cols-3 animate-fade-in">
-              <Card className="border-border/60">
+              <Card className="card-premium">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
                     <TrendingUp className="h-4 w-4" /> Progresso Médio
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-3xl font-bold text-foreground">Passo {avgStep}</p>
+                  <p className="font-display text-3xl font-semibold text-foreground">Passo {avgStep}</p>
                   <p className="text-xs text-muted-foreground mt-1">Média das salas ativas (de 7 passos)</p>
                   <div className="mt-3 h-2 rounded-full bg-secondary overflow-hidden">
                     <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.min((avgStep / 7) * 100, 100)}%` }} />
@@ -261,7 +305,7 @@ export default function Dashboard() {
                 </CardContent>
               </Card>
 
-              <Card className="border-border/60">
+              <Card className="card-premium">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
                     <FileText className="h-4 w-4" /> Cenários
@@ -270,19 +314,19 @@ export default function Dashboard() {
                 <CardContent>
                   <div className="flex items-baseline gap-3">
                     <div>
-                      <p className="text-3xl font-bold text-foreground">{roomsWithScenario}</p>
+                      <p className="font-display text-3xl font-semibold text-foreground">{roomsWithScenario}</p>
                       <p className="text-xs text-muted-foreground">Com cenário</p>
                     </div>
                     <Separator orientation="vertical" className="h-10" />
                     <div>
-                      <p className="text-3xl font-bold text-destructive">{roomsWithoutScenario}</p>
+                      <p className="font-display text-3xl font-semibold text-destructive">{roomsWithoutScenario}</p>
                       <p className="text-xs text-muted-foreground">Sem cenário</p>
                     </div>
                   </div>
                 </CardContent>
               </Card>
 
-              <Card className="border-border/60">
+              <Card className="card-premium">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
                     <Layers className="h-4 w-4" /> Sessões Tutoriais
@@ -291,12 +335,12 @@ export default function Dashboard() {
                 <CardContent>
                   <div className="flex items-baseline gap-3">
                     <div>
-                      <p className="text-3xl font-bold text-foreground">{activeSessions}</p>
+                      <p className="font-display text-3xl font-semibold text-foreground">{activeSessions}</p>
                       <p className="text-xs text-muted-foreground">Ativas</p>
                     </div>
                     <Separator orientation="vertical" className="h-10" />
                     <div>
-                      <p className="text-3xl font-bold text-muted-foreground">{completedSessions}</p>
+                      <p className="font-display text-3xl font-semibold text-muted-foreground">{completedSessions}</p>
                       <p className="text-xs text-muted-foreground">Concluídas</p>
                     </div>
                   </div>
@@ -317,8 +361,8 @@ export default function Dashboard() {
           {/* Recent Sessions — admin view */}
           {isAdminView && recentSessions.length > 0 && (
             <div className="animate-fade-in">
-              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-4">Atividade Recente</h2>
-              <Card className="border-border/60">
+              <h2 className="font-display text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-4">Atividade Recente</h2>
+              <Card className="card-premium">
                 <CardContent className="p-0">
                   <div className="divide-y divide-border/60">
                     {recentSessions.map(s => {
@@ -326,7 +370,7 @@ export default function Dashboard() {
                       return (
                         <div key={s.id} className="flex items-center justify-between px-5 py-3">
                           <div className="flex items-center gap-3 min-w-0">
-                            <div className={`h-2 w-2 rounded-full shrink-0 ${s.status === "active" ? "bg-[hsl(var(--clinical-success))]" : "bg-muted-foreground/30"}`} />
+                            <div className={`h-2 w-2 rounded-full shrink-0 ${s.status === "active" ? "bg-success" : "bg-muted-foreground/30"}`} />
                             <div className="min-w-0">
                               <p className="text-sm font-medium text-foreground truncate">
                                 {room?.name || "Sala"} — <span className="text-muted-foreground">{s.label}</span>
@@ -349,31 +393,27 @@ export default function Dashboard() {
           )}
 
           {/* Room Hierarchy */}
-          {rooms.length === 0 ? (
-            <div className="clinical-card flex flex-col items-center justify-center py-16 text-center animate-fade-in">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-muted mb-4">
-                <BookOpen className="h-7 w-7 text-muted-foreground/50" />
-              </div>
-              <h3 className="text-base font-semibold text-foreground mb-1">{t("dashboard.noRooms")}</h3>
-              <p className="text-sm text-muted-foreground max-w-xs">
-                {isProfessor ? t("dashboard.noRoomsProf") : t("dashboard.noRoomsStudent")}
-              </p>
-              {isProfessor && (
-                <Button className="mt-5 rounded-xl gap-2" onClick={() => setShowCreateRoom(true)}>
+          {loading ? null : rooms.length === 0 ? (
+            <EmptyState
+              icon={BookOpen}
+              title={t("dashboard.noRooms")}
+              description={isProfessor ? t("dashboard.noRoomsProf") : t("dashboard.noRoomsStudent")}
+              action={isProfessor ? (
+                <Button className="rounded-xl gap-2" onClick={() => setShowCreateRoom(true)}>
                   <Plus className="h-4 w-4" /> {t("dashboard.createRoom")}
                 </Button>
-              )}
-            </div>
+              ) : undefined}
+            />
           ) : (
             <div className="space-y-10 animate-fade-in">
-              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Salas por Instituição</h2>
+              <h2 className="font-display text-sm font-semibold text-muted-foreground uppercase tracking-wider">Salas por Instituição</h2>
               {hierarchy.map((instGroup, idx) => (
                 <section key={instGroup.institution?.id || `uncategorized-${idx}`}>
                   <div className="flex items-center gap-2.5 mb-5">
                     <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10 shrink-0">
                       <Building2 className="h-4 w-4 text-primary" />
                     </div>
-                    <h2 className="text-lg font-bold text-foreground truncate">
+                    <h2 className="font-display text-lg font-semibold text-foreground truncate">
                       {instGroup.institution?.name || t("dashboard.noInstitution")}
                     </h2>
                   </div>
@@ -382,7 +422,7 @@ export default function Dashboard() {
                     {instGroup.courses.map((courseGroup, cIdx) => (
                       <div key={courseGroup.course?.id || `no-course-${cIdx}`} className="pl-5">
                         <div className="flex items-center gap-2 mb-3">
-                          <GraduationCap className="h-4 w-4 text-accent shrink-0" />
+                          <GraduationCap className="h-4 w-4 text-mint shrink-0" />
                           <h3 className="text-sm font-semibold text-foreground truncate">
                             {courseGroup.course?.name || t("dashboard.noCourse")}
                           </h3>
@@ -400,9 +440,9 @@ export default function Dashboard() {
                                 <button
                                   key={room.id}
                                   onClick={() => setSelectedRoom(room)}
-                                  className="group clinical-card text-left p-0 overflow-hidden transition-all hover:shadow-md hover:border-primary/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0 w-64"
+                                  className="group card-premium text-left p-0 overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0 w-64"
                                 >
-                                  <div className="h-1 bg-gradient-to-r from-primary/60 to-primary/20" style={{ width: `${Math.min(((room.current_step || 1) / 7) * 100, 100)}%` }} />
+                                  <div className="h-1 bg-gradient-to-r from-primary to-mint" style={{ width: `${Math.min(((room.current_step || 1) / 7) * 100, 100)}%` }} />
                                   <div className="p-4">
                                     <div className="flex items-start justify-between gap-2 mb-2">
                                       <h4 className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors leading-snug line-clamp-2">
@@ -416,14 +456,14 @@ export default function Dashboard() {
                                       </p>
                                     )}
                                     <div className="flex items-center gap-1.5 flex-wrap">
-                                      <span className="inline-flex items-center gap-1 rounded-lg bg-primary/8 px-2 py-0.5 text-[11px] font-semibold text-primary">
+                                      <span className="inline-flex items-center gap-1 rounded-lg bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
                                         {t("dashboard.step")} {room.current_step || 1}
                                       </span>
                                       <span className={`inline-flex items-center rounded-lg px-2 py-0.5 text-[11px] font-medium ${
                                         scenario.variant === "success"
-                                          ? "bg-[hsl(var(--clinical-success))]/10 text-[hsl(var(--clinical-success))]"
+                                          ? "bg-success/10 text-success"
                                           : scenario.variant === "warning"
-                                            ? "bg-[hsl(var(--clinical-warning))]/10 text-[hsl(var(--clinical-warning))]"
+                                            ? "bg-warning/10 text-warning"
                                             : "bg-muted text-muted-foreground"
                                       }`}>
                                         {scenario.label}
@@ -446,7 +486,7 @@ export default function Dashboard() {
 
           {/* Badges section for students */}
           {isStudent && subscription.badgesEnabled && (
-            <div className="clinical-card p-6 animate-fade-in">
+            <div className="card-premium p-6 animate-fade-in">
               <BadgesPanel />
             </div>
           )}
@@ -473,9 +513,9 @@ export default function Dashboard() {
                 <Badge variant="outline">Passo {selectedRoom.current_step || 1} de 7</Badge>
                 <Badge variant="outline" className={
                   selectedRoom.is_scenario_released
-                    ? "border-[hsl(var(--clinical-success))]/40 text-[hsl(var(--clinical-success))]"
+                    ? "border-success/40 text-success"
                     : selectedRoom.scenario
-                      ? "border-[hsl(var(--clinical-warning))]/40 text-[hsl(var(--clinical-warning))]"
+                      ? "border-warning/40 text-warning"
                       : ""
                 }>
                   {getScenarioStatus(selectedRoom).label}
@@ -520,7 +560,7 @@ export default function Dashboard() {
                     {roomScenarios.map(sc => (
                       <div key={sc.id} className="flex items-center gap-2 text-xs">
                         {sc.is_active
-                          ? <CheckCircle2 className="h-3.5 w-3.5 text-[hsl(var(--clinical-success))]" />
+                          ? <CheckCircle2 className="h-3.5 w-3.5 text-success" />
                           : <div className="h-3.5 w-3.5 rounded-full border border-border" />
                         }
                         <span className={sc.is_active ? "font-medium text-foreground" : "text-muted-foreground"}>
@@ -558,16 +598,16 @@ export default function Dashboard() {
 }
 
 function KpiCard({ icon: Icon, label, value, color }: { icon: any; label: string; value: number; color: "primary" | "accent" | "muted" }) {
-  const bgMap = { primary: "bg-primary/10", accent: "bg-accent/10", muted: "bg-secondary" };
-  const colorMap = { primary: "text-primary", accent: "text-accent", muted: "text-muted-foreground" };
+  const bgMap = { primary: "bg-primary/10", accent: "bg-mint/10", muted: "bg-secondary" };
+  const colorMap = { primary: "text-primary", accent: "text-mint", muted: "text-muted-foreground" };
   return (
-    <Card className="border-border/60">
+    <Card className="card-premium">
       <CardContent className="flex items-center gap-3 p-4">
         <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${bgMap[color]} shrink-0`}>
           <Icon className={`h-5 w-5 ${colorMap[color]}`} />
         </div>
         <div>
-          <p className="text-2xl font-bold text-foreground leading-tight">{value}</p>
+          <p className="font-display text-2xl font-semibold text-foreground leading-tight">{value}</p>
           <p className="text-[11px] text-muted-foreground leading-tight">{label}</p>
         </div>
       </CardContent>
@@ -576,15 +616,15 @@ function KpiCard({ icon: Icon, label, value, color }: { icon: any; label: string
 }
 
 function StatChip({ icon: Icon, label, value, variant }: { icon: any; label: string; value: number; variant: "primary" | "accent" | "muted" }) {
-  const bgMap = { primary: "bg-primary/10", accent: "bg-accent/10", muted: "bg-secondary" };
-  const colorMap = { primary: "text-primary", accent: "text-accent", muted: "text-muted-foreground" };
+  const bgMap = { primary: "bg-primary/10", accent: "bg-mint/10", muted: "bg-secondary" };
+  const colorMap = { primary: "text-primary", accent: "text-mint", muted: "text-muted-foreground" };
   return (
-    <div className="flex items-center gap-2.5 rounded-xl bg-card border border-border/60 px-4 py-2.5 shadow-sm">
+    <div className="flex items-center gap-2.5 card-premium px-4 py-3">
       <div className={`flex h-8 w-8 items-center justify-center rounded-lg ${bgMap[variant]}`}>
         <Icon className={`h-4 w-4 ${colorMap[variant]}`} />
       </div>
       <div>
-        <p className="text-lg font-bold text-foreground leading-tight">{value}</p>
+        <p className="font-display text-xl font-semibold text-foreground leading-tight">{value}</p>
         <p className="text-[11px] text-muted-foreground">{label}</p>
       </div>
     </div>

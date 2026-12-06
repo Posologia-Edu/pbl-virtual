@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
 import { UserPlus, Users, KeyRound, FileText, FolderOpen, Building2, BookOpen, Palette, CreditCard, MailPlus, Bot, BarChart3, Rocket, Webhook, Sparkles, Search, Settings2, ShieldCheck, LayoutGrid, GraduationCap, LifeBuoy } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import PageHeader from "@/components/premium/PageHeader";
 import CourseContextSelector from "@/components/admin/CourseContextSelector";
 import InstitutionExplorer from "@/components/admin/InstitutionExplorer";
 import CoursesTab from "@/components/admin/CoursesTab";
@@ -208,34 +209,31 @@ export default function AdminPanel() {
       .filter((g) => g.items.length > 0);
   }, [navGroups, navQuery]);
 
+  // Sincroniza a aba com ?tab= (ex.: paleta de comandos navegando enquanto já está em /admin)
+  const tabParam = searchParams.get("tab");
+  useEffect(() => {
+    if (!tabParam) return;
+    const ok = navGroups.flatMap((g) => g.items).some((i) => i.value === tabParam && i.visible);
+    if (ok) setActiveTab(tabParam);
+  }, [tabParam, navGroups]);
+
   const activeMeta = navGroups.flatMap((g) => g.items).find((i) => i.value === activeTab);
 
   return (
     <Layout>
       <div className="flex-1 overflow-auto">
-        {/* Hero header */}
-        <div className="relative overflow-hidden border-b border-border/40 bg-gradient-to-br from-primary/10 via-background to-background px-6 lg:px-8 pt-8 pb-6">
-          <div className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-primary/20 blur-3xl pointer-events-none" />
-          <div className="relative animate-fade-in flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-            <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-background/60 backdrop-blur px-3 py-1 text-xs font-medium text-muted-foreground mb-3">
-                <Settings2 className="h-3 w-3" />
-                {isSuperAdmin ? "Modo Superadmin" : "Painel da Instituição"}
-              </div>
-              <h1 className="text-3xl lg:text-4xl font-bold tracking-tight text-foreground">
-                {isSuperAdmin ? t("admin.title") : (visibleInstitutions[0]?.name || "Painel da Instituição")}
-              </h1>
-              <p className="mt-2 text-sm text-muted-foreground max-w-2xl">
-                {isSuperAdmin ? t("admin.subtitle") : "Gerencie cursos, turmas, usuários e cenários da sua instituição."}
-              </p>
-            </div>
-            {activeMeta && (
-              <div className="hidden md:flex items-center gap-2 rounded-xl border border-border/60 bg-card/60 backdrop-blur px-4 py-2 shadow-sm">
+        <div className="border-b border-border/40 px-6 lg:px-8 pt-8 pb-6">
+          <PageHeader
+            eyebrow={<><Settings2 className="h-3 w-3" />{isSuperAdmin ? "Modo Superadmin" : "Painel da Instituição"}</>}
+            title={isSuperAdmin ? t("admin.title") : (visibleInstitutions[0]?.name || "Painel da Instituição")}
+            description={isSuperAdmin ? t("admin.subtitle") : "Gerencie cursos, turmas, usuários e cenários da sua instituição."}
+            actions={activeMeta && (
+              <div className="hidden md:flex items-center gap-2 rounded-xl border border-border/60 bg-card/60 px-4 py-2 shadow-soft">
                 <activeMeta.icon className="h-4 w-4 text-primary" />
                 <span className="text-sm font-semibold">{activeMeta.label}</span>
               </div>
             )}
-          </div>
+          />
         </div>
 
         <div className="px-4 md:px-6 lg:px-8 py-6">
@@ -266,7 +264,7 @@ export default function AdminPanel() {
                       <div key={group.id}>
                         <div className="flex items-center gap-2 px-2 mb-2">
                           <group.icon className="h-3.5 w-3.5 text-muted-foreground" />
-                          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                          <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70">
                             {group.label}
                           </span>
                         </div>
@@ -282,16 +280,18 @@ export default function AdminPanel() {
                                   className={cn(
                                     "group w-full flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all",
                                     "border border-transparent",
+                                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                                     isActive
-                                      ? "bg-primary text-primary-foreground shadow-md shadow-primary/20"
-                                      : "text-foreground/80 hover:bg-accent hover:text-foreground hover:border-border/60"
+                                      ? "bg-accent text-foreground border-border/60"
+                                      : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
                                   )}
                                 >
-                                  <Icon className={cn("h-4 w-4 shrink-0", isActive ? "text-primary-foreground" : "text-muted-foreground group-hover:text-foreground")} />
+                                  <Icon className={cn("h-4 w-4 shrink-0", isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground")} />
                                   <span className="flex-1 text-left truncate">{item.label}</span>
+                                  {isActive && <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-primary shadow-glow" />}
                                   {item.badge && (
                                     <Badge
-                                      variant={isActive ? "secondary" : "outline"}
+                                      variant="outline"
                                       className="text-[10px] px-1.5 py-0 h-4"
                                     >
                                       {item.badge}
@@ -313,7 +313,7 @@ export default function AdminPanel() {
 
               {/* Content area */}
               <div className="flex-1 min-w-0">
-                <div className="rounded-2xl border border-border/60 bg-card/40 backdrop-blur-sm p-4 md:p-6 shadow-sm">
+                <div className="rounded-2xl border border-border/60 bg-card/40 p-4 md:p-6 shadow-soft">
 
           {(isSuperAdmin || isInstitutionAdmin) && (
             <TabsContent value="institutions">
