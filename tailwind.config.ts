@@ -16,6 +16,8 @@ export default {
       fontFamily: {
         sans: ["Inter", "system-ui", "sans-serif"],
         display: ["Space Grotesk", "Inter", "system-ui", "sans-serif"],
+        serif: ["Instrument Serif", "Georgia", "serif"],
+        mono: ["Geist Mono", "ui-monospace", "monospace"],
       },
       boxShadow: {
         soft: "0 1px 2px hsl(var(--shadow-color) / 0.06), 0 8px 24px -14px hsl(var(--shadow-color) / 0.28)",

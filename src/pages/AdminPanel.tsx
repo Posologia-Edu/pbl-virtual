@@ -221,7 +221,7 @@ export default function AdminPanel() {
 
   return (
     <Layout>
-      <div className="flex-1 overflow-auto">
+      <div className="admin-console flex-1 overflow-auto">
         <div className="border-b border-border/40 px-6 lg:px-8 pt-8 pb-6">
           <PageHeader
             eyebrow={<><Settings2 className="h-3 w-3" />{isSuperAdmin ? "Modo Superadmin" : "Painel da Instituição"}</>}
@@ -264,7 +264,7 @@ export default function AdminPanel() {
                       <div key={group.id}>
                         <div className="flex items-center gap-2 px-2 mb-2">
                           <group.icon className="h-3.5 w-3.5 text-muted-foreground" />
-                          <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70">
+                          <span className="eyebrow !text-[10.5px] opacity-80">
                             {group.label}
                           </span>
                         </div>
@@ -278,11 +278,11 @@ export default function AdminPanel() {
                                   type="button"
                                   onClick={() => setActiveTab(item.value)}
                                   className={cn(
-                                    "group w-full flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all",
+                                    "group w-full flex items-center gap-3 rounded-[0.7rem] px-3 py-2.5 text-sm font-medium transition-all",
                                     "border border-transparent",
                                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                                     isActive
-                                      ? "bg-accent text-foreground border-border/60"
+                                      ? "bg-gradient-to-r from-primary/[0.16] to-primary/[0.03] text-foreground border-primary/25"
                                       : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
                                   )}
                                 >
@@ -313,7 +313,7 @@ export default function AdminPanel() {
 
               {/* Content area */}
               <div className="flex-1 min-w-0">
-                <div className="rounded-2xl border border-border/60 bg-card/40 p-4 md:p-6 shadow-soft">
+                <div className="rounded-[1.5rem] border border-foreground/[0.06] bg-card/30 p-5 md:p-8">
 
           {(isSuperAdmin || isInstitutionAdmin) && (
             <TabsContent value="institutions">

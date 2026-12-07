@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { toast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
+import { ConsoleHero, StatStrip, Monogram, FormPanel, FloatField } from "@/components/admin/console-ui";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Building2, BookOpen, FolderOpen, Users, ChevronRight, ArrowLeft, GraduationCap, User, Eye, EyeOff, Plus, Trash2, UserCircle, CreditCard, Mail } from "lucide-react";
 import {
@@ -309,13 +310,15 @@ export default function InstitutionExplorer({ onRefresh, canCreate = false, read
       </div>
 
       {/* Back button + title */}
-      <div className="flex items-center gap-3 mb-5">
+      <div className={breadcrumbs.length > 0 ? "flex items-center gap-3 mb-5" : "hidden"}>
         {breadcrumbs.length > 0 && (
           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={navigateBack}>
             <ArrowLeft className="h-4 w-4" />
           </Button>
         )}
-        <h3 className="text-base font-semibold text-foreground">{levelTitle()}</h3>
+        {currentLevel !== "institutions" && (
+          <h3 className="font-serif text-4xl leading-none text-foreground">{levelTitle()}</h3>
+        )}
       </div>
 
       {loading ? (
@@ -327,49 +330,34 @@ export default function InstitutionExplorer({ onRefresh, canCreate = false, read
           {/* Institutions */}
           {currentLevel === "institutions" && (
             <>
-              {/* Create institution form - only if allowed */}
-              {canCreate && (
-              <div className="clinical-card p-6 max-w-lg mb-6">
-                <h4 className="mb-3 text-sm font-semibold text-foreground">Cadastrar Instituição</h4>
-                <div className="flex flex-col gap-3">
-                  <Input placeholder="Nome da instituição" value={newName} onChange={(e) => setNewName(e.target.value)} />
-                  {isSuperAdmin && availableAdmins.length > 0 && (
-                    <div>
-                      <label className="text-xs font-medium text-muted-foreground mb-1 block">Administrador (opcional)</label>
-                      <Select value={selectedOwnerId} onValueChange={setSelectedOwnerId}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecionar admin institucional..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="__none__">Nenhum (minha instituição)</SelectItem>
-                          {availableAdmins.map((admin) => (
-                            <SelectItem key={admin.user_id} value={admin.user_id}>
-                              {admin.full_name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  )}
-                  <Button onClick={createInstitution} disabled={!newName.trim()} className="self-end">
-                    <Plus className="mr-2 h-4 w-4" /> Criar
-                  </Button>
-                </div>
-              </div>
-              )}
-
+              <ConsoleHero
+                eyebrow={`Acadêmico · ${String(institutions.length + adminInstitutions.length).padStart(2, "0")} instituições`}
+                title={<>Suas <em className="text-primary">instituições</em>, em um só lugar.</>}
+                description="Cadastre, acompanhe e conecte cursos, turmas e administradores de cada instituição com a mesma clareza."
+              />
+              <StatStrip
+                stats={[
+                  { label: "Instituições", value: institutions.length + adminInstitutions.length, caption: "Próprias e de administradores" },
+                  { label: "Cursos", value: [...institutions, ...adminInstitutions].reduce((n, i) => n + (i.courseCount || 0), 0), caption: "Somando todas as instituições" },
+                  { label: "Administradores", value: adminInstitutions.length, caption: "Instituições delegadas", highlight: true },
+                ]}
+              />
+              <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
+              <div className="min-w-0 lg:order-1">
               {/* Superadmin-created institutions */}
-              <h4 className="mb-3 text-sm font-semibold text-foreground">
-                Minhas Instituições <span className="text-xs font-normal text-muted-foreground">({institutions.length})</span>
-              </h4>
+              <div className="mb-4 flex items-baseline justify-between">
+                <h4 className="font-serif text-3xl leading-none text-foreground">Minhas instituições</h4>
+                <span className="eyebrow">{institutions.length} {institutions.length === 1 ? "registro" : "registros"}</span>
+              </div>
               {institutions.length === 0 ? (
                 <EmptyState icon={<Building2 />} message="Nenhuma instituição cadastrada pelo superadmin" />
               ) : (
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 mb-8">
+                <div className="grid gap-3 mb-8">
                   {institutions.map((inst) => (
                     <div key={inst.id} className="group relative">
                       <DrillCard
-                        icon={<Building2 className="h-5 w-5" />}
+                        icon={<Monogram text={inst.name} size={48} />}
+                        bare
                         title={inst.name}
                         subtitle={`${inst.courseCount} curso${inst.courseCount !== 1 ? "s" : ""}`}
                         isHidden={inst.is_hidden}
@@ -430,13 +418,14 @@ export default function InstitutionExplorer({ onRefresh, canCreate = false, read
               )}
 
               {/* Admin-owned institutions */}
-              <h4 className="mb-3 text-sm font-semibold text-foreground mt-8">
-                Instituições de Administradores <span className="text-xs font-normal text-muted-foreground">({adminInstitutions.length})</span>
-              </h4>
+              <div className="mb-4 mt-10 flex items-baseline justify-between">
+                <h4 className="font-serif text-3xl leading-none text-foreground">Instituições de administradores</h4>
+                <span className="eyebrow">{adminInstitutions.length} {adminInstitutions.length === 1 ? "registro" : "registros"}</span>
+              </div>
               {adminInstitutions.length === 0 ? (
                 <EmptyState icon={<UserCircle />} message="Nenhum administrador institucional cadastrado" />
               ) : (
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-3">
                   {adminInstitutions.map((inst) => {
                     const sub = inst.subscription;
                     const sLabel = sub ? statusLabel(sub.status) : null;
@@ -444,14 +433,12 @@ export default function InstitutionExplorer({ onRefresh, canCreate = false, read
                       <button
                         key={inst.id}
                         onClick={() => setSelectedAdminInst(inst)}
-                        className="group flex flex-col gap-2 rounded-2xl border border-border bg-card p-4 shadow-sm transition-all hover:shadow-md hover:border-primary/30 text-left w-full"
+                        className="panel-premium group flex w-full flex-col gap-3 p-5 text-left transition-all hover:-translate-y-px hover:border-primary/40"
                       >
                         <div className="flex items-center gap-3">
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                            <Building2 className="h-5 w-5" />
-                          </div>
+                          <Monogram text={inst.name} size={48} tone="gold" />
                           <div className="min-w-0 flex-1">
-                            <p className="text-sm font-semibold text-foreground truncate">{inst.name}</p>
+                            <p className="truncate font-serif text-2xl leading-tight text-foreground">{inst.name}</p>
                             <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
                               <UserCircle className="h-3 w-3" />
                               {inst.ownerProfile?.full_name || "Admin não identificado"}
@@ -478,6 +465,51 @@ export default function InstitutionExplorer({ onRefresh, canCreate = false, read
                   })}
                 </div>
               )}
+
+              </div>
+              {canCreate && (
+                <FormPanel
+                  className="lg:order-2"
+                  eyebrow="Novo cadastro"
+                  title="Cadastrar instituição"
+                  hint="Cursos, turmas e responsáveis podem ser definidos logo depois da criação."
+                >
+                  <div className="flex items-center gap-4 rounded-2xl border border-foreground/[0.07] bg-foreground/[0.02] p-4">
+                    <Monogram text={newName} size={56} />
+                    <div className="flex min-w-0 flex-col gap-1.5">
+                      <span className={`truncate font-serif text-2xl leading-tight ${newName.trim() ? "text-foreground" : "text-muted-foreground/60"}`}>
+                        {newName.trim() || "Nome da instituição"}
+                      </span>
+                      <span className="eyebrow">Pré-visualização</span>
+                    </div>
+                  </div>
+                  <FloatField label="Nome da instituição">
+                    {(id) => <Input id={id} placeholder="Ex.: Universidade Federal" value={newName} onChange={(e) => setNewName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && createInstitution()} />}
+                  </FloatField>
+                  {isSuperAdmin && availableAdmins.length > 0 && (
+                    <FloatField label="Administrador" optional>
+                      {(id) => (
+                        <Select value={selectedOwnerId} onValueChange={setSelectedOwnerId}>
+                          <SelectTrigger id={id}>
+                            <SelectValue placeholder="Selecionar admin institucional" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="__none__">Nenhum (minha instituição)</SelectItem>
+                            {availableAdmins.map((admin) => (
+                              <SelectItem key={admin.user_id} value={admin.user_id}>{admin.full_name}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    </FloatField>
+                  )}
+                  <Button onClick={createInstitution} disabled={newName.trim().length < 3} className="h-12 w-full rounded-xl text-sm font-semibold">
+                    <Plus className="mr-2 h-4 w-4" /> Criar instituição
+                  </Button>
+                </FormPanel>
+              )}
+
+              </div>
 
               {/* Admin institution detail dialog */}
               <Dialog open={!!selectedAdminInst} onOpenChange={(open) => !open && setSelectedAdminInst(null)}>
@@ -763,7 +795,8 @@ function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string;
   );
 }
 
-function DrillCard({ icon, title, subtitle, isHidden, onToggleHidden, onClick, extraAction }: {
+function DrillCard({ icon, title, subtitle, isHidden, onToggleHidden, onClick, extraAction, bare }: {
+  bare?: boolean;
   icon: React.ReactNode;
   title: string;
   subtitle: string;
@@ -775,20 +808,22 @@ function DrillCard({ icon, title, subtitle, isHidden, onToggleHidden, onClick, e
   return (
     <button
       onClick={onClick}
-      className={`group flex items-center gap-3 rounded-2xl border p-4 shadow-sm transition-all hover:shadow-md text-left w-full ${
+      className={`group flex w-full items-center gap-4 rounded-[1.375rem] border p-5 text-left transition-all hover:-translate-y-px ${
         isHidden
           ? "border-destructive/20 bg-destructive/5 opacity-60 hover:border-destructive/30"
-          : "border-border bg-card hover:border-primary/30"
+          : "panel-premium hover:border-primary/40"
       }`}
     >
-      <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-        isHidden ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"
-      }`}>
-        {icon}
-      </div>
+      {bare ? icon : (
+        <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${
+          isHidden ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"
+        }`}>
+          {icon}
+        </div>
+      )}
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-foreground truncate">{title}</p>
-        <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>
+        <p className="truncate font-serif text-2xl leading-tight text-foreground">{title}</p>
+        <p className="eyebrow mt-2">{subtitle}</p>
         {isHidden && <p className="text-[10px] text-destructive font-medium mt-0.5">Ocultado</p>}
       </div>
       {extraAction}

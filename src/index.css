@@ -281,3 +281,117 @@
   color: hsl(var(--foreground));
   color-scheme: dark;
 }
+
+
+/* ------------------------------------------------------------------
+   Console administrativo: acabamento editorial.
+   Tudo escopado em .admin-console para não afetar o restante do app.
+   ------------------------------------------------------------------ */
+.admin-console h1.font-serif,
+.admin-console h2.font-serif,
+.admin-console .font-serif { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; letter-spacing: -0.01em; }
+
+.admin-console .eyebrow {
+  font-family: 'Geist Mono', ui-monospace, monospace;
+  font-size: 11px; line-height: 1; font-weight: 500;
+  letter-spacing: 0.15em; text-transform: uppercase;
+  color: hsl(var(--muted-foreground));
+}
+.admin-console .numeral { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; line-height: 1; font-variant-numeric: tabular-nums; }
+
+/* Painéis: brilho interno no topo, sombra longa, cantos amplos */
+.admin-console .clinical-card,
+.admin-console .panel-premium {
+  background: linear-gradient(180deg, hsl(var(--card)), hsl(var(--background) / 0.9));
+  border: 1px solid hsl(var(--foreground) / 0.07);
+  border-radius: 1.375rem;
+  box-shadow: inset 0 1px 0 hsl(var(--foreground) / 0.04), 0 40px 60px -40px hsl(var(--shadow-color) / 0.9);
+}
+
+/* Campos nativos do console */
+.admin-console input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.admin-console textarea,
+.admin-console button[role="combobox"] {
+  border-radius: 0.875rem;
+  border-color: hsl(var(--foreground) / 0.09);
+  background-color: hsl(var(--background) / 0.7);
+  transition: border-color .2s, box-shadow .2s;
+}
+.admin-console input:focus-visible,
+.admin-console textarea:focus-visible,
+.admin-console button[role="combobox"]:focus-visible,
+.admin-console button[role="combobox"][data-state="open"] {
+  outline: none;
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 4px hsl(var(--primary) / 0.10);
+}
+
+/* Campo com rótulo interno */
+.field-float {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 12px 16px 11px;
+  border-radius: 0.875rem;
+  border: 1px solid hsl(var(--foreground) / 0.09);
+  background: hsl(var(--background) / 0.7);
+  transition: border-color .2s, box-shadow .2s;
+}
+.field-float:focus-within { border-color: hsl(var(--primary) / 0.6); box-shadow: 0 0 0 4px hsl(var(--primary) / 0.10); }
+.field-float > .eyebrow { font-size: 10.5px; }
+.field-float:focus-within > .eyebrow { color: hsl(var(--primary)); }
+.admin-console .field-float input,
+.admin-console .field-float button[role="combobox"] {
+  height: 24px; padding: 0; border: 0; background: transparent; box-shadow: none; border-radius: 0; font-size: 15px;
+}
+.admin-console .field-float input:focus-visible { box-shadow: none; }
+
+.admin-console header h1 {
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1;
+}
+@media (min-width: 1024px) { .admin-console header h1 { font-size: 3.5rem; } }
+.admin-console header h1 + p { font-size: 1rem; line-height: 1.6; }
+
+/* Formulários de cadastro existentes (Cursos, Usuários, Turmas, Módulos):
+   cada par rótulo + controle vira um campo com rótulo interno. */
+.admin-console .card-premium.max-w-lg {
+  background: linear-gradient(180deg, hsl(var(--card)), hsl(var(--background) / 0.9));
+  border: 1px solid hsl(var(--foreground) / 0.07);
+  border-radius: 1.375rem;
+  box-shadow: inset 0 1px 0 hsl(var(--foreground) / 0.04), 0 40px 60px -40px hsl(var(--shadow-color) / 0.9);
+  transform: none;
+}
+.admin-console .max-w-lg:is(.clinical-card, .card-premium) { padding: 1.75rem; }
+.admin-console .max-w-lg:is(.clinical-card, .card-premium) h3 {
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-size: 1.875rem; line-height: 1; font-weight: 400; letter-spacing: -0.01em;
+}
+.admin-console :is(.clinical-card, .card-premium) .space-y-2:has(> label) {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 12px 16px 11px;
+  border-radius: 0.875rem;
+  border: 1px solid hsl(var(--foreground) / 0.09);
+  background: hsl(var(--background) / 0.7);
+  transition: border-color .2s, box-shadow .2s;
+}
+.admin-console :is(.clinical-card, .card-premium) .space-y-2:has(> label) > * { margin-top: 0 !important; }
+.admin-console :is(.clinical-card, .card-premium) .space-y-2:has(> label):focus-within {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow: 0 0 0 4px hsl(var(--primary) / 0.10);
+}
+.admin-console :is(.clinical-card, .card-premium) .space-y-2:has(> label) > label {
+  font-family: 'Geist Mono', ui-monospace, monospace;
+  font-size: 10.5px; line-height: 1; font-weight: 500;
+  letter-spacing: 0.13em; text-transform: uppercase;
+  color: hsl(var(--muted-foreground));
+}
+.admin-console :is(.clinical-card, .card-premium) .space-y-2:has(> label):focus-within > label { color: hsl(var(--primary)); }
+.admin-console :is(.clinical-card, .card-premium) .space-y-2:has(> label) > :is(input, textarea, button[role="combobox"]) {
+  border: 0; background: transparent; box-shadow: none; border-radius: 0; padding-left: 0; padding-right: 0;
+  font-size: 15px;
+}
+.admin-console :is(.clinical-card, .card-premium) .space-y-2:has(> label) > :is(input, button[role="combobox"]) { height: 24px; padding-top: 0; padding-bottom: 0; }
+.admin-console :is(.clinical-card, .card-premium) .space-y-2:has(> label) > :is(input, textarea, button[role="combobox"]):focus-visible { box-shadow: none; }
+.admin-console .max-w-lg:is(.clinical-card, .card-premium) button[type="button"]:not([role]).bg-primary,
+.admin-console .max-w-lg:is(.clinical-card, .card-premium) > .space-y-4 > button:last-child { height: 3rem; border-radius: 0.875rem; font-weight: 600; }
