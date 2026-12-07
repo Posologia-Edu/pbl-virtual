@@ -16,6 +16,7 @@ import CoursesTab from "@/components/admin/CoursesTab";
 import UsersTab from "@/components/admin/UsersTab";
 import GroupsTab from "@/components/admin/GroupsTab";
 import ModulesTab from "@/components/admin/ModulesTab";
+import SetupGuide from "@/components/admin/SetupGuide";
 import ScenariosTab from "@/components/admin/ScenariosTab";
 import SecurityTab from "@/components/admin/SecurityTab";
 import BrandingTab from "@/components/admin/BrandingTab";
@@ -44,6 +45,7 @@ export default function AdminPanel() {
   const [courses, setCourses] = useState<any[]>([]);
   const [courseMembers, setCourseMembers] = useState<any[]>([]);
   const [mySubscription, setMySubscription] = useState<any>(null);
+  const [dataLoaded, setDataLoaded] = useState(false);
 
   const [selectedInstitutionId, setSelectedInstitutionId] = useState("");
   const [selectedCourseId, setSelectedCourseId] = useState("");
@@ -132,6 +134,7 @@ export default function AdminPanel() {
     if (instRes.data) setInstitutions(instRes.data);
     if (coursesRes.data) setCourses(coursesRes.data);
     if (cmRes.data) setCourseMembers(cmRes.data);
+    setDataLoaded(true);
   };
 
   // For institution_admin, filter data to their institution
@@ -321,6 +324,15 @@ export default function AdminPanel() {
               {/* Content area */}
               <div className="flex-1 min-w-0">
                 <div className="rounded-[1.5rem] border border-foreground/[0.06] bg-card/30 p-5 md:p-8">
+
+          {dataLoaded && ["institutions", "courses", "users", "groups", "modules", "scenarios"].includes(activeTab) && (
+            <SetupGuide
+              institutions={visibleInstitutions} courses={visibleCourses} profiles={profiles}
+              groups={groups} groupMembers={groupMembers} modules={modules} scenarios={scenarios}
+              selectedCourseId={selectedCourseId} canCreateInstitution={isSuperAdmin || (isInstitutionAdmin && !selectedInstitutionId)}
+              activeTab={activeTab} onNavigate={setActiveTab}
+            />
+          )}
 
           {(isSuperAdmin || isInstitutionAdmin) && (
             <TabsContent value="institutions">

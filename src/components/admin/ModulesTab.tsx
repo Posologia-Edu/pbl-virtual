@@ -386,11 +386,14 @@ export default function ModulesTab({ modules, scenarios, groups, profiles, group
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {filteredModules.map((m) => {
             const scenarioCount = scenarios.filter((s) => s.module_id === m.id).length;
-            const groupCount = groups.filter((g) => g.module_id === m.id).length;
+            const moduleGroupsList = groups.filter((g) => g.module_id === m.id);
+            const groupCount = moduleGroupsList.length;
+            const hasStudents = moduleGroupsList.some((g) => (groupMembers[g.id] || []).length > 0);
+            const missing = [groupCount === 0 && "turma", groupCount > 0 && !hasStudents && "alunos", scenarioCount === 0 && "cenário"].filter(Boolean) as string[];
             return (
               <div
                 key={m.id}
-                className={`card-premium group relative p-5 transition-all hover:-translate-y-0.5 ${scenarioCount === 0 ? "border-dashed" : ""}`}
+                className={`card-premium group relative p-5 transition-all hover:-translate-y-0.5 ${missing.length > 0 ? "border-dashed" : ""}`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <button
@@ -422,11 +425,13 @@ export default function ModulesTab({ modules, scenarios, groups, profiles, group
                   </span>
                 </div>
                 <div className="mt-4 flex items-center justify-between text-xs">
-                  {scenarioCount === 0 ? (
-                    <span className="inline-flex items-center gap-1 text-muted-foreground">
-                      <Sparkles className="h-3 w-3 text-mint" /> Gerar primeiro cenário com IA
+                  {missing.length > 0 ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-warning/10 px-2 py-0.5 font-medium text-warning">
+                      Falta: {missing.join(", ")}
                     </span>
-                  ) : <span />}
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-success"><CheckCircle2 className="h-3 w-3" /> Pronto para uso</span>
+                  )}
                   <span className="inline-flex items-center gap-0.5 font-medium text-primary">
                     Abrir <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                   </span>
