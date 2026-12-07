@@ -43,6 +43,10 @@ export default function GroupsTab({ groups, groupMembers, profiles, modules, cou
   const [saving, setSaving] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   useEffect(() => { if (autoOpenCreate && !readOnly) setCreateOpen(true); }, [autoOpenCreate]);
+  const [showNewProf, setShowNewProf] = useState(false);
+  const [newProfName, setNewProfName] = useState("");
+  const [newProfEmail, setNewProfEmail] = useState("");
+  const [creatingProf, setCreatingProf] = useState(false);
   const [groupSearch, setGroupSearch] = useState("");
   const [groupModuleFilter, setGroupModuleFilter] = useState("all");
 
@@ -79,6 +83,28 @@ export default function GroupsTab({ groups, groupMembers, profiles, modules, cou
     (p) => p.user_roles?.some((r: any) => r.role === "student") &&
       (!selectedCourseId || courseMemberIds.includes(p.user_id))
   );
+
+  // Cadastro do professor dentro do próprio formulário da turma (vinculado ao curso selecionado).
+  const createProfessorInline = async () => {
+    if (!newProfName.trim() || !newProfEmail.trim() || !selectedCourseId) return;
+    setCreatingProf(true);
+    try {
+      const res = await supabase.functions.invoke("manage-users", {
+        body: { action: "create_user", email: newProfEmail.trim(), full_name: newProfName.trim(), role: "professor", course_id: selectedCourseId },
+      });
+      if (res.error || res.data?.error) {
+        toast({ title: "Erro", description: res.data?.error || res.error?.message || "Falha ao cadastrar professor.", variant: "destructive" });
+      } else {
+        toast({ title: "Professor cadastrado!", description: "Ele já foi selecionado para esta turma." });
+        if (res.data?.user_id) setNewGroupProfessor(res.data.user_id);
+        setNewProfName(""); setNewProfEmail(""); setShowNewProf(false);
+        onRefresh();
+      }
+    } catch {
+      toast({ title: "Erro", description: "Falha ao cadastrar professor.", variant: "destructive" });
+    }
+    setCreatingProf(false);
+  };
 
   const createGroup = async () => {
     if (!newGroupName || !newGroupProfessor) return;
@@ -221,7 +247,7 @@ export default function GroupsTab({ groups, groupMembers, profiles, modules, cou
               <SelectTrigger><SelectValue placeholder="Selecionar professor" /></SelectTrigger>
               <SelectContent>
                 {availableProfessorsForCreate.length === 0 ? (
-                  <div className="px-3 py-2 text-xs text-muted-foreground">Todos os professores já estão alocados neste módulo</div>
+                  <div className="px-3 py-2 text-xs text-muted-foreground">Nenhum professor neste curso ainda. Cadastre abaixo.</div>
                 ) : (
                   availableProfessorsForCreate.map((p) => (
                     <SelectItem key={p.user_id} value={p.user_id}>{p.full_name}</SelectItem>
@@ -230,6 +256,26 @@ export default function GroupsTab({ groups, groupMembers, profiles, modules, cou
               </SelectContent>
             </Select>
           </div>
+          {(availableProfessorsForCreate.length === 0 || showNewProf) ? (
+            <div className="space-y-3 rounded-xl border border-dashed border-border bg-muted/30 p-4">
+              <div>
+                <p className="text-sm font-medium text-foreground">Cadastrar professor facilitador</p>
+                <p className="text-xs text-muted-foreground">{availableProfessorsForCreate.length === 0 ? "Este curso ainda não tem professores. Cadastre o primeiro aqui e ele já será selecionado." : "O novo professor é vinculado ao curso e selecionado para esta turma."}</p>
+              </div>
+              <Input placeholder="Nome completo" value={newProfName} onChange={(e) => setNewProfName(e.target.value)} />
+              <Input type="email" placeholder="email@instituicao.br" value={newProfEmail} onChange={(e) => setNewProfEmail(e.target.value)} />
+              <div className="flex gap-2">
+                <Button size="sm" onClick={createProfessorInline} disabled={creatingProf || !newProfName.trim() || !newProfEmail.trim()}>
+                  {creatingProf ? "Cadastrando..." : "Cadastrar professor"}
+                </Button>
+                {availableProfessorsForCreate.length > 0 && <Button size="sm" variant="ghost" onClick={() => setShowNewProf(false)}>Cancelar</Button>}
+              </div>
+            </div>
+          ) : (
+            <button type="button" onClick={() => setShowNewProf(true)} className="-mt-2 text-xs font-medium text-primary hover:underline">
+              + Cadastrar novo professor
+            </button>
+          )}
           <div className="space-y-2">
             <Label>Módulo</Label>
             <Select value={newGroupModule} onValueChange={(val) => {
