@@ -8,7 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "@/hooks/use-toast";
 import { RowMenu, StatusPill } from "@/components/admin/list-ui";
-import { Plus, Pencil, Trash2, BookOpen, ArrowLeft, FolderOpen, Users, FileText, GraduationCap, User, Eye, EyeOff } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Plus, Pencil, Trash2, BookOpen, ArrowLeft, FolderOpen, Users, FileText, GraduationCap, User, Eye, EyeOff, ChevronDown } from "lucide-react";
 
 interface Props {
   courses: any[];
@@ -134,7 +135,30 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
             <h2 className="text-lg font-semibold text-foreground">{selectedCourse.name}{selectedCourse.is_hidden && <span className="ml-2 text-xs font-semibold text-destructive">(Oculto)</span>}</h2>
           </div>
           {!readOnly && (
-            <div className="ml-auto">
+            <div className="ml-auto flex items-center gap-1">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button size="sm" className="rounded-xl"><Plus className="mr-1.5 h-3.5 w-3.5" />Adicionar<ChevronDown className="ml-1.5 h-3.5 w-3.5" /></Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-72">
+                  <DropdownMenuLabel className="text-[11px] font-normal uppercase tracking-wider text-muted-foreground">Ordem sugerida</DropdownMenuLabel>
+                  {[
+                    { n: 1, label: "Turma", hint: "Une o professor facilitador e os alunos", icon: <Users className="h-4 w-4" />, run: () => onNavigate?.("groups", { courseId: selectedCourseId!, institutionId: selectedCourse.institution_id, create: true }) },
+                    { n: 2, label: "Professor", hint: "Facilitador que conduz as salas", icon: <GraduationCap className="h-4 w-4" />, run: () => onNavigate?.("users", { courseId: selectedCourseId!, institutionId: selectedCourse.institution_id, create: true }) },
+                    { n: 3, label: "Aluno", hint: "Participante da turma", icon: <User className="h-4 w-4" />, run: () => onNavigate?.("users", { courseId: selectedCourseId!, institutionId: selectedCourse.institution_id, create: true }) },
+                    { n: 4, label: "Módulo", hint: "A disciplina; recebe turma e cenários", icon: <FolderOpen className="h-4 w-4" />, run: () => setModuleDialogOpen(true) },
+                    { n: 5, label: "Cenário", hint: "O problema de cada módulo", icon: <FileText className="h-4 w-4" />, run: () => onNavigate?.("scenarios", { courseId: selectedCourseId!, institutionId: selectedCourse.institution_id }) },
+                  ].map((it) => (
+                    <DropdownMenuItem key={it.n} onSelect={it.run} className="items-start gap-3 py-2">
+                      <span className="mt-0.5 text-muted-foreground">{it.icon}</span>
+                      <span className="flex flex-col">
+                        <span className="text-sm font-medium text-foreground">{it.n}. {it.label}</span>
+                        <span className="text-xs text-muted-foreground">{it.hint}</span>
+                      </span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
               <RowMenu label={selectedCourse.name} actions={[
                 { label: "Editar curso", icon: <Pencil className="h-3.5 w-3.5" />, onClick: () => { setEditing(selectedCourse); setEditName(selectedCourse.name); setEditInstitutionId(selectedCourse.institution_id); } },
                 { label: selectedCourse.is_hidden ? "Reativar curso" : "Ocultar curso", icon: selectedCourse.is_hidden ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />, onClick: () => setHidden("courses", [selectedCourse.id], !selectedCourse.is_hidden) },
@@ -147,10 +171,10 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
         {(() => {
           const ctx = { courseId: selectedCourseId!, institutionId: selectedCourse.institution_id };
           const next =
-            courseModules.length === 0 ? { text: "Crie o primeiro módulo (a disciplina) deste curso.", label: "Novo módulo", run: () => setModuleDialogOpen(true) }
-            : courseGroups.length === 0 ? { text: "Crie uma turma e vincule-a a um módulo.", label: "Nova turma", run: () => onNavigate?.("groups", { ...ctx, create: true }) }
-            : (courseProfessors.length === 0 || courseStudents.length === 0) ? { text: courseProfessors.length === 0 ? "Cadastre ao menos um professor facilitador." : "Cadastre os alunos do curso.", label: "Novo usuário", run: () => onNavigate?.("users", { ...ctx, create: true }) }
-            : courseScenarios.length === 0 ? { text: "Crie o primeiro cenário para os módulos.", label: "Novo cenário", run: () => onNavigate?.("scenarios", ctx) }
+            courseGroups.length === 0 ? { text: "Comece criando a turma do curso.", label: "Nova turma", run: () => onNavigate?.("groups", { ...ctx, create: true }) }
+            : (courseProfessors.length === 0 || courseStudents.length === 0) ? { text: courseProfessors.length === 0 ? "Cadastre ao menos um professor facilitador." : "Cadastre os alunos e coloque-os na turma.", label: courseProfessors.length === 0 ? "Adicionar professor" : "Adicionar aluno", run: () => onNavigate?.("users", { ...ctx, create: true }) }
+            : courseModules.length === 0 ? { text: "Crie o primeiro módulo (a disciplina) e vincule a turma a ele.", label: "Novo módulo", run: () => setModuleDialogOpen(true) }
+            : courseScenarios.length === 0 ? { text: "Por último, crie o cenário de cada módulo.", label: "Novo cenário", run: () => onNavigate?.("scenarios", ctx) }
             : null;
           if (readOnly || !next) return null;
           return (
@@ -164,16 +188,97 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
           );
         })()}
 
+        {/* Groups */}
+        <div>
+          <div className="flex items-center gap-2 mb-3">
+            <Users className="h-4 w-4 text-muted-foreground" />
+            <h3 className="text-sm font-semibold text-foreground">Turmas</h3>
+            <span className="text-xs text-muted-foreground">({courseGroups.length})</span>
+          </div>
+          {courseGroups.length === 0 ? (
+            <p className="text-xs text-muted-foreground pl-6">Sem turmas, ninguém participa. Use Adicionar › Turma.</p>
+          ) : (
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {courseGroups.map((g) => (
+                <div key={g.key} className={`rounded-xl border border-border bg-card p-3 shadow-sm ${g.hidden ? "opacity-60" : ""}`}>
+                  <div className="flex items-start justify-between gap-1">
+                    <p className="text-sm font-medium text-foreground">{g.name}{g.hidden && <span className="ml-1.5 text-[10px] font-semibold text-destructive">(Oculta)</span>}</p>
+                    {!readOnly && (
+                      <RowMenu label={g.name} actions={[
+                        { label: "Gerenciar alunos", icon: <Users className="h-3.5 w-3.5" />, onClick: () => onNavigate?.("groups", { courseId: selectedCourseId!, institutionId: selectedCourse.institution_id }) },
+                        { label: g.hidden ? "Reativar turma" : "Ocultar turma", icon: g.hidden ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />, onClick: () => setHidden("groups", g.ids, !g.hidden) },
+                      ]} />
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Prof. {g.professor} · {g.students.size} aluno{g.students.size !== 1 ? "s" : ""}
+                  </p>
+                  {g.modules.length > 0 ? (
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      {g.modules.map((mn) => <span key={mn} className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{mn}</span>)}
+                    </div>
+                  ) : <p className="mt-2 text-[11px] text-muted-foreground">Sem módulo vinculado</p>}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Professors */}
+        <div>
+          <div className="flex items-center gap-2 mb-3">
+            <GraduationCap className="h-4 w-4 text-muted-foreground" />
+            <h3 className="text-sm font-semibold text-foreground">Professores</h3>
+            <span className="text-xs text-muted-foreground">({courseProfessors.length})</span>
+          </div>
+          {courseProfessors.length === 0 ? (
+            <p className="text-xs text-muted-foreground pl-6">Cadastre um professor facilitador. Use Adicionar › Professor.</p>
+          ) : (
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {courseProfessors.map((p) => (
+                <div key={p.user_id} className="flex items-center gap-2.5 rounded-xl border border-border bg-card p-3 shadow-sm">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                    <GraduationCap className="h-3.5 w-3.5" />
+                  </div>
+                  <span className="text-sm text-foreground truncate">{p.full_name}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Students */}
+        <div>
+          <div className="flex items-center gap-2 mb-3">
+            <User className="h-4 w-4 text-[hsl(var(--clinical-success))]" />
+            <h3 className="text-sm font-semibold text-foreground">Alunos</h3>
+            <span className="text-xs text-muted-foreground">({courseStudents.length})</span>
+          </div>
+          {courseStudents.length === 0 ? (
+            <p className="text-xs text-muted-foreground pl-6">Cadastre os alunos e coloque-os na turma. Use Adicionar › Aluno.</p>
+          ) : (
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {courseStudents.map((p) => (
+                <div key={p.user_id} className="flex items-center gap-2.5 rounded-xl border border-border bg-card p-3 shadow-sm">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[hsl(var(--clinical-success))]/10 text-[hsl(var(--clinical-success))]">
+                    <User className="h-3.5 w-3.5" />
+                  </div>
+                  <span className="text-sm text-foreground truncate">{p.full_name}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
         {/* Modules */}
         <div>
           <div className="flex items-center gap-2 mb-3">
             <FolderOpen className="h-4 w-4 text-muted-foreground" />
             <h3 className="text-sm font-semibold text-foreground">Módulos</h3>
             <span className="text-xs text-muted-foreground">({courseModules.length})</span>
-            {!readOnly && <Button variant="outline" size="sm" className="ml-auto h-8 rounded-lg" onClick={() => setModuleDialogOpen(true)}><Plus className="mr-1 h-3.5 w-3.5" />Novo módulo</Button>}
           </div>
           {courseModules.length === 0 ? (
-            <p className="text-xs text-muted-foreground pl-6">Sem módulos, não há onde vincular turmas e cenários. Comece por aqui.</p>
+            <p className="text-xs text-muted-foreground pl-6">Sem módulos, não há onde vincular a turma e os cenários. Use Adicionar › Módulo.</p>
           ) : (
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {courseModules.map((m) => {
@@ -209,98 +314,12 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
           )}
         </div>
 
-        {/* Groups */}
-        <div>
-          <div className="flex items-center gap-2 mb-3">
-            <Users className="h-4 w-4 text-muted-foreground" />
-            <h3 className="text-sm font-semibold text-foreground">Turmas</h3>
-            <span className="text-xs text-muted-foreground">({courseGroups.length})</span>
-            {!readOnly && <Button variant="outline" size="sm" className="ml-auto h-8 rounded-lg" onClick={() => onNavigate?.("groups", { courseId: selectedCourseId!, institutionId: selectedCourse.institution_id, create: true })}><Plus className="mr-1 h-3.5 w-3.5" />Nova turma</Button>}
-          </div>
-          {courseGroups.length === 0 ? (
-            <p className="text-xs text-muted-foreground pl-6">Sem turmas, ninguém participa dos módulos.</p>
-          ) : (
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {courseGroups.map((g) => (
-                <div key={g.key} className={`rounded-xl border border-border bg-card p-3 shadow-sm ${g.hidden ? "opacity-60" : ""}`}>
-                  <div className="flex items-start justify-between gap-1">
-                    <p className="text-sm font-medium text-foreground">{g.name}{g.hidden && <span className="ml-1.5 text-[10px] font-semibold text-destructive">(Oculta)</span>}</p>
-                    {!readOnly && (
-                      <RowMenu label={g.name} actions={[
-                        { label: "Gerenciar alunos", icon: <Users className="h-3.5 w-3.5" />, onClick: () => onNavigate?.("groups", { courseId: selectedCourseId!, institutionId: selectedCourse.institution_id }) },
-                        { label: g.hidden ? "Reativar turma" : "Ocultar turma", icon: g.hidden ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />, onClick: () => setHidden("groups", g.ids, !g.hidden) },
-                      ]} />
-                    )}
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Prof. {g.professor} · {g.students.size} aluno{g.students.size !== 1 ? "s" : ""}
-                  </p>
-                  {g.modules.length > 0 ? (
-                    <div className="mt-2 flex flex-wrap gap-1">
-                      {g.modules.map((mn) => <span key={mn} className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{mn}</span>)}
-                    </div>
-                  ) : <p className="mt-2 text-[11px] text-muted-foreground">Sem módulo vinculado</p>}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Professors */}
-        <div>
-          <div className="flex items-center gap-2 mb-3">
-            <GraduationCap className="h-4 w-4 text-muted-foreground" />
-            <h3 className="text-sm font-semibold text-foreground">Professores</h3>
-            <span className="text-xs text-muted-foreground">({courseProfessors.length})</span>
-            {!readOnly && <Button variant="outline" size="sm" className="ml-auto h-8 rounded-lg" onClick={() => onNavigate?.("users", { courseId: selectedCourseId!, institutionId: selectedCourse.institution_id, create: true })}><Plus className="mr-1 h-3.5 w-3.5" />Adicionar professor</Button>}
-          </div>
-          {courseProfessors.length === 0 ? (
-            <p className="text-xs text-muted-foreground pl-6">Cadastre um professor facilitador para conduzir as salas.</p>
-          ) : (
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {courseProfessors.map((p) => (
-                <div key={p.user_id} className="flex items-center gap-2.5 rounded-xl border border-border bg-card p-3 shadow-sm">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                    <GraduationCap className="h-3.5 w-3.5" />
-                  </div>
-                  <span className="text-sm text-foreground truncate">{p.full_name}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Students */}
-        <div>
-          <div className="flex items-center gap-2 mb-3">
-            <User className="h-4 w-4 text-[hsl(var(--clinical-success))]" />
-            <h3 className="text-sm font-semibold text-foreground">Alunos</h3>
-            <span className="text-xs text-muted-foreground">({courseStudents.length})</span>
-            {!readOnly && <Button variant="outline" size="sm" className="ml-auto h-8 rounded-lg" onClick={() => onNavigate?.("users", { courseId: selectedCourseId!, institutionId: selectedCourse.institution_id, create: true })}><Plus className="mr-1 h-3.5 w-3.5" />Adicionar aluno</Button>}
-          </div>
-          {courseStudents.length === 0 ? (
-            <p className="text-xs text-muted-foreground pl-6">Cadastre os alunos do curso; depois coloque-os nas turmas.</p>
-          ) : (
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {courseStudents.map((p) => (
-                <div key={p.user_id} className="flex items-center gap-2.5 rounded-xl border border-border bg-card p-3 shadow-sm">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[hsl(var(--clinical-success))]/10 text-[hsl(var(--clinical-success))]">
-                    <User className="h-3.5 w-3.5" />
-                  </div>
-                  <span className="text-sm text-foreground truncate">{p.full_name}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
         {/* Scenarios */}
         <div>
           <div className="flex items-center gap-2 mb-3">
             <FileText className="h-4 w-4 text-muted-foreground" />
             <h3 className="text-sm font-semibold text-foreground">Cenários</h3>
             <span className="text-xs text-muted-foreground">({courseScenarios.length})</span>
-            {!readOnly && <Button variant="outline" size="sm" className="ml-auto h-8 rounded-lg" onClick={() => onNavigate?.("scenarios", { courseId: selectedCourseId!, institutionId: selectedCourse.institution_id })}><Plus className="mr-1 h-3.5 w-3.5" />Novo cenário</Button>}
           </div>
           {courseScenarios.length === 0 ? (
             <p className="text-xs text-muted-foreground pl-6">Os cenários são o último passo: dependem do conteúdo dos módulos.</p>
