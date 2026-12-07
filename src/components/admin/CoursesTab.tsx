@@ -78,7 +78,19 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
   if (selectedCourse) {
     const institution = institutions.find((i) => i.id === selectedCourse.institution_id);
     const courseModules = modules.filter((m) => m.course_id === selectedCourseId);
-    const courseGroups = groups.filter((g) => g.course_id === selectedCourseId);
+    // Uma turma = um nome por curso; cada linha de "groups" é a turma em um módulo diferente.
+    const courseGroups = (() => {
+      const byName = new Map<string, { key: string; name: string; professor: string; modules: string[]; students: Set<string> }>();
+      groups.filter((g) => g.course_id === selectedCourseId).forEach((g) => {
+        const key = `${g.name}::${g.professor_id}`;
+        const cur = byName.get(key) ?? { key, name: g.name, professor: (g.profiles as any)?.full_name || "—", modules: [], students: new Set<string>() };
+        const mName = modules.find((m) => m.id === g.module_id)?.name;
+        if (mName && !cur.modules.includes(mName)) cur.modules.push(mName);
+        (groupMembers[g.id] || []).forEach((m: any) => cur.students.add(m.student_id));
+        byName.set(key, cur);
+      });
+      return [...byName.values()];
+    })();
     const courseMemberIds = courseMembers.filter((cm) => cm.course_id === selectedCourseId).map((cm) => cm.user_id);
     const courseProfessors = profiles.filter((p) => courseMemberIds.includes(p.user_id) && p.user_roles?.some((r: any) => r.role === "professor"));
     const courseStudents = profiles.filter((p) => courseMemberIds.includes(p.user_id) && p.user_roles?.some((r: any) => r.role === "student"));
@@ -110,7 +122,8 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
           ) : (
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {courseModules.map((m) => {
-                const sc = scenarios.filter((s) => s.module_id === m.id).length;
+                const modScenarios = scenarios.filter((s) => s.module_id === m.id);
+                const sc = modScenarios.length;
                 const gc = groups.filter((g) => g.module_id === m.id).length;
                 return (
                   <div key={m.id} className="rounded-xl border border-border bg-card p-3 shadow-sm">
@@ -118,6 +131,14 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
                     <p className="text-xs text-muted-foreground mt-1">
                       {sc} cenário{sc !== 1 ? "s" : ""} · {gc} turma{gc !== 1 ? "s" : ""}
                     </p>
+                    {sc > 0 && (
+                      <ul className="mt-2 space-y-0.5 border-t border-border/60 pt-2">
+                        {modScenarios.slice(0, 4).map((s) => (
+                          <li key={s.id} className="flex items-start gap-1.5 text-xs text-foreground/80"><FileText className="mt-0.5 h-3 w-3 shrink-0 text-primary" /><span className="truncate" title={s.title}>{s.title}</span></li>
+                        ))}
+                        {sc > 4 && <li className="pl-[18px] text-xs text-muted-foreground">+{sc - 4} mais</li>}
+                      </ul>
+                    )}
                   </div>
                 );
               })}
@@ -136,19 +157,19 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
             <p className="text-xs text-muted-foreground pl-6">Nenhuma turma cadastrada</p>
           ) : (
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {courseGroups.map((g) => {
-                const members = groupMembers[g.id] || [];
-                const moduleName = modules.find((m) => m.id === g.module_id)?.name;
-                return (
-                  <div key={g.id} className="rounded-xl border border-border bg-card p-3 shadow-sm">
-                    <p className="text-sm font-medium text-foreground">{g.name}</p>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Prof. {(g.profiles as any)?.full_name || "—"} · {members.length} aluno{members.length !== 1 ? "s" : ""}
-                      {moduleName && <> · <span className="text-primary">{moduleName}</span></>}
-                    </p>
-                  </div>
-                );
-              })}
+              {courseGroups.map((g) => (
+                <div key={g.key} className="rounded-xl border border-border bg-card p-3 shadow-sm">
+                  <p className="text-sm font-medium text-foreground">{g.name}</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Prof. {g.professor} · {g.students.size} aluno{g.students.size !== 1 ? "s" : ""}
+                  </p>
+                  {g.modules.length > 0 ? (
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      {g.modules.map((mn) => <span key={mn} className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">{mn}</span>)}
+                    </div>
+                  ) : <p className="mt-2 text-[11px] text-muted-foreground">Sem módulo vinculado</p>}
+                </div>
+              ))}
             </div>
           )}
         </div>
@@ -235,7 +256,7 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
       <StatStrip stats={[
         { label: "Cursos", value: courses.length },
         { label: "Módulos", value: modules.filter((m) => courses.some((c) => c.id === m.course_id)).length },
-        { label: "Turmas", value: groups.filter((g) => courses.some((c) => c.id === g.course_id)).length },
+        { label: "Turmas", value: new Set(groups.filter((g) => courses.some((c) => c.id === g.course_id)).map((g) => `${g.course_id}::${g.name}::${g.professor_id}`)).size },
         { label: "Cenários", value: scenarios.length, highlight: true },
       ]} />
       {!readOnly && (
