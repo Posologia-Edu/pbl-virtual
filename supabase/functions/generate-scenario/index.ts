@@ -239,8 +239,7 @@ Deno.serve(async (req) => {
           const d = parsed.patient_dossier;
           if (typeof d === "string") return d;
           if (d && typeof d === "object") {
-            const flat = (v: any): string => Array.isArray(v) ? v.map(flat).join("; ") : (v && typeof v === "object") ? Object.entries(v).map(([k, x]) => `${k}: ${flat(x)}`).join("
-") : String(v ?? "");
+            const flat = (v: any): string => Array.isArray(v) ? v.map(flat).join("; ") : (v && typeof v === "object") ? Object.entries(v).map(([k, x]) => `${k}: ${flat(x)}`).join("\n") : String(v ?? "");
             return flat(d);
           }
           return null;
