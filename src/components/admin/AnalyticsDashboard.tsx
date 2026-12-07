@@ -22,7 +22,7 @@ const COLORS = [
   "hsl(var(--accent))",
   "#f59e0b",
   "#10b981",
-  "#8b5cf6",
+  "#8ab4ff",
   "#ec4899",
   "#06b6d4",
   "#f97316",

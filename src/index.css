@@ -4,7 +4,7 @@
 
 @layer base {
   /* ============================================================
-     Tema claro "Marfim": fundo marfim, tinta azul-marinho, roxo
+     Tema claro "Marfim": fundo marfim, tinta azul-marinho, verde-água
      institucional. Usado quando o usuário escolhe o modo claro.
      ============================================================ */
   :root {
@@ -17,7 +17,7 @@
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
 
-    --primary: 258 49% 48%;
+    --primary: 171 80% 24%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 40 18% 91%;
@@ -26,34 +26,34 @@
     --muted: 40 16% 92%;
     --muted-foreground: 220 14% 40%;
 
-    --accent: 258 60% 95%;
-    --accent-foreground: 258 49% 32%;
+    --accent: 171 40% 93%;
+    --accent-foreground: 171 80% 17%;
 
     --destructive: 0 72% 48%;
     --destructive-foreground: 0 0% 100%;
 
     --border: 40 14% 86%;
     --input: 40 14% 84%;
-    --ring: 258 49% 48%;
+    --ring: 171 80% 24%;
 
     --radius: 0.875rem;
 
     --mint: 172 66% 32%;
     --success: 152 60% 32%;
     --warning: 36 90% 40%;
-    --glow: 258 80% 60%;
+    --glow: 171 70% 40%;
 
-    --sidebar-background: 222 55% 11%;
+    --sidebar-background: 220 20% 6%;
     --sidebar-foreground: 220 25% 82%;
-    --sidebar-primary: 258 70% 70%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 222 40% 18%;
+    --sidebar-primary: 171 77% 58%;
+    --sidebar-primary-foreground: 220 20% 4%;
+    --sidebar-accent: 216 12% 14%;
     --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 222 35% 20%;
-    --sidebar-ring: 258 70% 70%;
+    --sidebar-border: 216 8% 16%;
+    --sidebar-ring: 171 77% 58%;
 
     --clinical-surface: 40 20% 94%;
-    --clinical-highlight: 258 60% 95%;
+    --clinical-highlight: 171 40% 93%;
     --clinical-success: 152 60% 36%;
     --clinical-warning: 36 90% 44%;
 
@@ -62,53 +62,53 @@
 
   /* ============================================================
      Tema "Meia-noite" (padrão): superfícies profundas, brilho
-     controlado, roxo institucional e acento menta.
+     controlado, verde-água institucional.
      ============================================================ */
   .dark {
-    --background: 224 52% 8%;
-    --foreground: 218 62% 96%;
+    --background: 220 20% 3.5%;
+    --foreground: 42 24% 95%;
 
-    --card: 222 43% 12%;
-    --card-foreground: 218 62% 96%;
+    --card: 216 17% 6.5%;
+    --card-foreground: 42 24% 95%;
 
-    --popover: 222 45% 11%;
-    --popover-foreground: 218 62% 96%;
+    --popover: 216 17% 6.5%;
+    --popover-foreground: 42 24% 95%;
 
-    --primary: 256 62% 62%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 171 77% 58%;
+    --primary-foreground: 220 20% 4%;
 
-    --secondary: 222 32% 17%;
-    --secondary-foreground: 218 62% 96%;
+    --secondary: 216 12% 12%;
+    --secondary-foreground: 42 24% 95%;
 
-    --muted: 222 34% 15%;
-    --muted-foreground: 220 27% 70%;
+    --muted: 216 12% 10%;
+    --muted-foreground: 40 8% 62%;
 
-    --accent: 256 34% 21%;
-    --accent-foreground: 218 62% 96%;
+    --accent: 171 40% 14%;
+    --accent-foreground: 42 24% 95%;
 
     --destructive: 0 70% 52%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 222 36% 21%;
-    --input: 222 36% 24%;
-    --ring: 256 70% 70%;
+    --border: 216 8% 15%;
+    --input: 216 8% 20%;
+    --ring: 171 77% 58%;
 
-    --mint: 168 78% 66%;
+    --mint: 171 77% 58%;
     --success: 152 60% 52%;
     --warning: 38 92% 58%;
-    --glow: 256 85% 65%;
+    --glow: 171 80% 50%;
 
-    --sidebar-background: 224 55% 5%;
-    --sidebar-foreground: 220 30% 82%;
-    --sidebar-primary: 256 70% 70%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 256 34% 17%;
-    --sidebar-accent-foreground: 218 62% 96%;
-    --sidebar-border: 222 36% 13%;
-    --sidebar-ring: 256 70% 70%;
+    --sidebar-background: 220 20% 2.5%;
+    --sidebar-foreground: 40 10% 78%;
+    --sidebar-primary: 171 77% 58%;
+    --sidebar-primary-foreground: 220 20% 4%;
+    --sidebar-accent: 171 30% 12%;
+    --sidebar-accent-foreground: 42 24% 95%;
+    --sidebar-border: 216 8% 11%;
+    --sidebar-ring: 171 77% 58%;
 
-    --clinical-surface: 222 40% 13%;
-    --clinical-highlight: 256 34% 20%;
+    --clinical-surface: 216 17% 8%;
+    --clinical-highlight: 171 35% 14%;
     --clinical-success: 152 55% 45%;
     --clinical-warning: 38 85% 55%;
 
@@ -278,5 +278,6 @@
   --input: 216 8% 20%;
   --ring: 171 77% 58%;
   --mint: 171 77% 58%;
+  color: hsl(var(--foreground));
   color-scheme: dark;
 }
