@@ -187,7 +187,7 @@ Deno.serve(async (req) => {
       try {
         const r = await callAIWithFallback(adminClient, LOVABLE_API_KEY, [
           { role: "system", content: buildReviewPrompt(problemType, objectivesNumbered) },
-          { role: "user", content: `PROBLEMA:\n${parsed.scenario || ""}\n\nETAPAS:\n${JSON.stringify(parsed.stages || [])}\n\nMAPA DE COBERTURA DECLARADO:\n${JSON.stringify(parsed.coverage || [])}` },
+          { role: "user", content: `PROBLEMA:\n${parsed.scenario || ""}\n\n${problemType === "staged" ? `ETAPAS:\n${JSON.stringify(parsed.stages || [])}\n\n` : ""}MAPA DE COBERTURA DECLARADO:\n${JSON.stringify(parsed.coverage || [])}` },
         ]);
         await logAIUsage(adminClient, caller.id, r, "review_scenario");
         const rep = extractJson(r.content);

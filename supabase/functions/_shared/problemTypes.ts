@@ -180,7 +180,7 @@ export function numberObjectives(raw: string): { text: string; count: number } {
 
 export function buildReviewPrompt(type: ProblemTypeId, objectivesNumbered: string): string {
   return `Você é um revisor crítico de problemas PBL. Audite o problema abaixo contra os objetivos numerados e o tipo "${PROBLEM_TYPES[type].label}".
-Verifique: (a) cobertura: algum objetivo sem pista no texto; (b) vazamento: o texto declara diagnóstico, conceito ou conclusão; (c) abertura: há pergunta de estudo explícita no enunciado; (d) realismo: números, unidades ou fatos incoerentes; (e) forma: o texto segue a estrutura do tipo; (f) ruído: não há nenhuma pista irrelevante, ou há tanta que atrapalha.
+Verifique: (a) cobertura: algum objetivo sem pista no texto; (b) vazamento: o texto declara diagnóstico, conceito ou conclusão; (c) abertura: há pergunta de estudo explícita no enunciado; (d) realismo: números, unidades ou fatos incoerentes, incluindo contradições internas como parentesco, idades, datas, doses e nomes de fármacos genéricos demais para o nível pedido; (e) forma: o texto segue a estrutura do tipo (apenas o tipo "Caso em etapas" tem seção de etapas; para os demais tipos não exija etapas nem trate a ausência delas como falha); (f) ruído: não há nenhuma pista irrelevante, ou há tanta que atrapalha.
 Seja rigoroso e específico. Não reescreva o problema.
 Responda SOMENTE com JSON: {"passed": true|false, "flags":[{"check":"cobertura|vazamento|abertura|realismo|forma|ruido","severity":"alta|media|baixa","detail":"o que está errado e onde"}]}
 "passed" é false se houver qualquer flag de severidade alta.
