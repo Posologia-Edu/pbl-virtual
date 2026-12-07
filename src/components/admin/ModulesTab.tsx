@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import EmptyState from "@/components/premium/EmptyState";
 import { toast } from "@/hooks/use-toast";
-import { Plus, Pencil, Trash2, FolderOpen, ArrowLeft, Users, FileText, GraduationCap, User, Sparkles, ChevronRight, Layers } from "lucide-react";
+import { Plus, Pencil, Trash2, FolderOpen, ArrowLeft, Users, FileText, GraduationCap, User, Sparkles, ChevronRight, Layers, CheckCircle2, Circle } from "lucide-react";
 
 interface Props {
   modules: any[];
@@ -18,14 +18,53 @@ interface Props {
   selectedCourseId: string;
   onRefresh: () => void;
   readOnly?: boolean;
+  onNavigate?: (tab: string) => void;
 }
 
-export default function ModulesTab({ modules, scenarios, groups, profiles, groupMembers, selectedCourseId, onRefresh, readOnly }: Props) {
+export default function ModulesTab({ modules, scenarios, groups, profiles, groupMembers, selectedCourseId, onRefresh, readOnly, onNavigate }: Props) {
   const [newModuleName, setNewModuleName] = useState("");
   const [editingModule, setEditingModule] = useState<any | null>(null);
   const [editModuleName, setEditModuleName] = useState("");
   const [saving, setSaving] = useState(false);
   const [selectedModuleId, setSelectedModuleId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  // Vincula uma turma ao módulo. Turma sem módulo é movida; turma de outro módulo é copiada
+  // (nome, professor e alunos), pois cada turma tem seu próprio conjunto de módulos.
+  const linkGroup = async (rep: any) => {
+    if (!selectedModuleId) return;
+    setBusy(true);
+    try {
+      if (!rep.module_id) {
+        const { error } = await supabase.from("groups").update({ module_id: selectedModuleId }).eq("id", rep.id);
+        if (error) throw error;
+      } else {
+        const { data: created, error } = await supabase.from("groups").insert({
+          name: rep.name, professor_id: rep.professor_id, course_id: rep.course_id ?? (selectedCourseId || null), module_id: selectedModuleId,
+        }).select("id").single();
+        if (error) throw error;
+        const members = groupMembers[rep.id] || [];
+        if (members.length > 0) {
+          const { error: mErr } = await supabase.from("group_members").insert(members.map((m: any) => ({ group_id: created.id, student_id: m.student_id })));
+          if (mErr) throw mErr;
+        }
+      }
+      toast({ title: "Turma vinculada ao módulo!" });
+      onRefresh();
+    } catch (e: any) {
+      toast({ title: "Erro", description: e.message || "Falha ao vincular turma.", variant: "destructive" });
+    }
+    setBusy(false);
+  };
+
+  const linkScenario = async (id: string) => {
+    if (!selectedModuleId) return;
+    setBusy(true);
+    const { error } = await supabase.from("scenarios").update({ module_id: selectedModuleId }).eq("id", id);
+    if (error) toast({ title: "Erro", description: error.message, variant: "destructive" });
+    else { toast({ title: "Cenário vinculado ao módulo!" }); onRefresh(); }
+    setBusy(false);
+  };
 
   const filteredModules = selectedCourseId
     ? modules.filter((m) => m.course_id === selectedCourseId)
@@ -103,6 +142,104 @@ export default function ModulesTab({ modules, scenarios, groups, profiles, group
           </div>
         </div>
 
+        {/* Checklist de configuração */}
+        {(() => {
+          const hasGroup = moduleGroups.length > 0;
+          const hasStudents = moduleStudents.length > 0;
+          const hasScenario = moduleScenarios.length > 0;
+          const steps = [hasGroup, hasGroup, hasStudents, hasScenario];
+          const done = steps.filter(Boolean).length;
+
+          // Turmas do curso que ainda não estão neste módulo (uma por nome).
+          const taken = new Set(moduleGroups.map((g) => g.name));
+          const byName = new Map<string, any>();
+          groups
+            .filter((g) => (!selectedCourseId || g.course_id === selectedCourseId) && g.module_id !== selectedModuleId && !taken.has(g.name))
+            .forEach((g) => {
+              const cur = byName.get(g.name);
+              const n = (groupMembers[g.id] || []).length;
+              if (!cur || n > (groupMembers[cur.id] || []).length) byName.set(g.name, g);
+            });
+          const groupCandidates = [...byName.values()];
+          const scenarioCandidates = scenarios.filter((s) => !s.module_id && (!s.course_id || s.course_id === selectedCourseId));
+
+          if (done === 4) {
+            return (
+              <div className="flex items-center gap-2 rounded-xl border border-success/30 bg-success/10 px-4 py-3 text-sm text-success">
+                <CheckCircle2 className="h-4 w-4" /> Módulo pronto para uso: turma, professor, alunos e cenário configurados.
+              </div>
+            );
+          }
+
+          const Row = ({ ok, title, children }: { ok: boolean; title: string; children: React.ReactNode }) => (
+            <li className="flex gap-3 py-3">
+              {ok ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" /> : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />}
+              <div className="min-w-0 flex-1">
+                <p className={`text-sm font-medium ${ok ? "text-muted-foreground" : "text-foreground"}`}>{title}</p>
+                <div className="mt-1 text-xs text-muted-foreground">{children}</div>
+              </div>
+            </li>
+          );
+
+          return (
+            <div className="card-premium p-5">
+              <div className="flex items-baseline justify-between">
+                <h3 className="font-display text-base font-semibold text-foreground">Falta pouco para este módulo funcionar</h3>
+                <span className="text-xs text-muted-foreground">{done} de 4 passos</span>
+              </div>
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary transition-all" style={{ width: `${(done / 4) * 100}%` }} /></div>
+              <ul className="mt-2 divide-y divide-border/60">
+                <Row ok={hasGroup} title="1. Turma">
+                  {hasGroup ? moduleGroups.map((g) => g.name).join(", ") : groupCandidates.length > 0 ? (
+                    <div className="space-y-2">
+                      <p>Este módulo ainda não tem turma. Escolha uma turma do curso para ele (professor e alunos vêm juntos):</p>
+                      <div className="flex flex-wrap gap-2">
+                        {groupCandidates.map((g) => (
+                          <Button key={g.id} size="sm" variant="outline" disabled={busy || readOnly} onClick={() => linkGroup(g)}>
+                            <Plus className="mr-1.5 h-3.5 w-3.5" /> {g.name} · {(groupMembers[g.id] || []).length} aluno{(groupMembers[g.id] || []).length !== 1 ? "s" : ""}
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <p>Nenhuma turma disponível neste curso. Crie uma turma para começar.</p>
+                      {onNavigate && !readOnly && <Button size="sm" variant="outline" onClick={() => onNavigate("groups")}>Criar turma</Button>}
+                    </div>
+                  )}
+                </Row>
+                <Row ok={hasGroup} title="2. Professor facilitador">
+                  {hasGroup ? moduleProfessors.map((p) => p.full_name).join(", ") || "Definido na turma" : "Vem da turma: definido junto com o passo 1."}
+                </Row>
+                <Row ok={hasStudents} title="3. Alunos">
+                  {hasStudents ? `${moduleStudents.length} aluno${moduleStudents.length !== 1 ? "s" : ""} herdado${moduleStudents.length !== 1 ? "s" : ""} da turma` : hasGroup ? (
+                    <div className="space-y-2">
+                      <p>A turma está vinculada, mas não tem alunos. Sem alunos ninguém entra na sala.</p>
+                      {onNavigate && !readOnly && <Button size="sm" variant="outline" onClick={() => onNavigate("groups")}>Adicionar alunos à turma</Button>}
+                    </div>
+                  ) : "Vêm da turma: aparecem assim que o passo 1 for feito."}
+                </Row>
+                <Row ok={hasScenario} title="4. Cenário">
+                  {hasScenario ? `${moduleScenarios.length} cenário${moduleScenarios.length !== 1 ? "s" : ""} no módulo` : (
+                    <div className="space-y-2">
+                      <p>O cenário depende do conteúdo do módulo, então costuma ser o último passo.</p>
+                      <div className="flex flex-wrap gap-2">
+                        {onNavigate && !readOnly && <Button size="sm" variant="outline" onClick={() => onNavigate("scenarios")}><Sparkles className="mr-1.5 h-3.5 w-3.5 text-mint" /> Criar com IA</Button>}
+                        {!readOnly && scenarioCandidates.slice(0, 6).map((sc) => (
+                          <Button key={sc.id} size="sm" variant="outline" disabled={busy} onClick={() => linkScenario(sc.id)}>
+                            <Plus className="mr-1.5 h-3.5 w-3.5" /> {sc.title}
+                          </Button>
+                        ))}
+                      </div>
+                      {!readOnly && scenarioCandidates.length > 0 && <p>Cenários da biblioteca ainda sem módulo podem ser vinculados com um clique.</p>}
+                    </div>
+                  )}
+                </Row>
+              </ul>
+            </div>
+          );
+        })()}
+
         {/* Groups */}
         <div>
           <div className="flex items-center gap-2 mb-3">
@@ -111,7 +248,7 @@ export default function ModulesTab({ modules, scenarios, groups, profiles, group
             <span className="text-xs text-muted-foreground">({moduleGroups.length})</span>
           </div>
           {moduleGroups.length === 0 ? (
-            <p className="text-xs text-muted-foreground pl-6">Nenhuma turma vinculada a este módulo</p>
+            <p className="text-xs text-muted-foreground pl-6">Sem turma, ninguém participa deste módulo. Use o passo 1 acima.</p>
           ) : (
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {moduleGroups.map((g) => {
@@ -137,7 +274,7 @@ export default function ModulesTab({ modules, scenarios, groups, profiles, group
             <span className="text-xs text-muted-foreground">({moduleProfessors.length})</span>
           </div>
           {moduleProfessors.length === 0 ? (
-            <p className="text-xs text-muted-foreground pl-6">Nenhum professor neste módulo</p>
+            <p className="text-xs text-muted-foreground pl-6">Sem professor facilitador a sala não pode ser conduzida. Ele vem da turma vinculada.</p>
           ) : (
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {moduleProfessors.map((p) => (
@@ -160,7 +297,7 @@ export default function ModulesTab({ modules, scenarios, groups, profiles, group
             <span className="text-xs text-muted-foreground">({moduleStudents.length})</span>
           </div>
           {moduleStudents.length === 0 ? (
-            <p className="text-xs text-muted-foreground pl-6">Nenhum aluno neste módulo</p>
+            <p className="text-xs text-muted-foreground pl-6">Sem alunos ninguém entra na sala. Eles vêm da turma vinculada.</p>
           ) : (
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {moduleStudents.map((p) => (
@@ -183,7 +320,7 @@ export default function ModulesTab({ modules, scenarios, groups, profiles, group
             <span className="text-xs text-muted-foreground">({moduleScenarios.length})</span>
           </div>
           {moduleScenarios.length === 0 ? (
-            <p className="text-xs text-muted-foreground pl-6">Nenhum cenário vinculado a este módulo</p>
+            <p className="text-xs text-muted-foreground pl-6">Sem cenário não há problema para discutir. Crie com IA ou vincule um da biblioteca no passo 4.</p>
           ) : (
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {moduleScenarios.map((s) => (
