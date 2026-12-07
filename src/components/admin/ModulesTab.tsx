@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import EmptyState from "@/components/premium/EmptyState";
+import { RowMenu } from "@/components/admin/list-ui";
 import { toast } from "@/hooks/use-toast";
 import { Plus, Pencil, Trash2, FolderOpen, ArrowLeft, Users, FileText, GraduationCap, User, Sparkles, ChevronRight, Layers, CheckCircle2, Circle } from "lucide-react";
 
@@ -243,7 +244,7 @@ export default function ModulesTab({ modules, scenarios, groups, profiles, group
         {/* Groups */}
         <div>
           <div className="flex items-center gap-2 mb-3">
-            <Users className="h-4 w-4 text-primary" />
+            <Users className="h-4 w-4 text-muted-foreground" />
             <h3 className="text-sm font-semibold text-foreground">Turmas</h3>
             <span className="text-xs text-muted-foreground">({moduleGroups.length})</span>
           </div>
@@ -269,7 +270,7 @@ export default function ModulesTab({ modules, scenarios, groups, profiles, group
         {/* Professors */}
         <div>
           <div className="flex items-center gap-2 mb-3">
-            <GraduationCap className="h-4 w-4 text-primary" />
+            <GraduationCap className="h-4 w-4 text-muted-foreground" />
             <h3 className="text-sm font-semibold text-foreground">Professores Facilitadores</h3>
             <span className="text-xs text-muted-foreground">({moduleProfessors.length})</span>
           </div>
@@ -279,7 +280,7 @@ export default function ModulesTab({ modules, scenarios, groups, profiles, group
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {moduleProfessors.map((p) => (
                 <div key={p.user_id} className="flex items-center gap-2.5 card-premium p-3">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                     <GraduationCap className="h-3.5 w-3.5" />
                   </div>
                   <span className="text-sm text-foreground truncate">{p.full_name}</span>
@@ -315,7 +316,7 @@ export default function ModulesTab({ modules, scenarios, groups, profiles, group
         {/* Scenarios */}
         <div>
           <div className="flex items-center gap-2 mb-3">
-            <FileText className="h-4 w-4 text-primary" />
+            <FileText className="h-4 w-4 text-muted-foreground" />
             <h3 className="text-sm font-semibold text-foreground">Cenários</h3>
             <span className="text-xs text-muted-foreground">({moduleScenarios.length})</span>
           </div>
@@ -404,23 +405,19 @@ export default function ModulesTab({ modules, scenarios, groups, profiles, group
                     <span className="block truncate font-display text-base font-semibold text-foreground">{m.name}</span>
                   </button>
                   {!readOnly && (
-                  <div className="relative z-10 flex gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary" aria-label={`Editar módulo ${m.name}`}
-                      onClick={(e) => { e.stopPropagation(); setEditingModule(m); setEditModuleName(m.name); }}>
-                      <Pencil className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" aria-label={`Excluir módulo ${m.name}`}
-                      onClick={(e) => { e.stopPropagation(); deleteModule(m.id, m.name); }}>
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                  <div className="relative z-10">
+                    <RowMenu label={m.name} actions={[
+                      { label: "Editar módulo", icon: <Pencil className="h-3.5 w-3.5" />, onClick: () => { setEditingModule(m); setEditModuleName(m.name); } },
+                      { label: "Excluir módulo", icon: <Trash2 className="h-3.5 w-3.5" />, destructive: true, separatorBefore: true, onClick: () => deleteModule(m.id, m.name) },
+                    ]} />
                   </div>
                   )}
                 </div>
                 <div className="mt-3 flex flex-wrap gap-1.5">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
                     <FileText className="h-3 w-3" /> {scenarioCount} cenário{scenarioCount !== 1 ? "s" : ""}
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
                     <Users className="h-3 w-3" /> {groupCount} turma{groupCount !== 1 ? "s" : ""}
                   </span>
                 </div>

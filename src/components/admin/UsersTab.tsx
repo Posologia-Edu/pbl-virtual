@@ -412,7 +412,7 @@ export default function UsersTab({ profiles, courseMembers, selectedCourseId, se
                 .filter((p) => (userRoleFilter === "all" || (p.user_roles?.[0]?.role || "unknown") === userRoleFilter) && (!q || (p.full_name || "").toLowerCase().includes(q)))
                 .sort((a, b) => (a.full_name || "").localeCompare(b.full_name || "", "pt-BR"));
               if (shown.length === 0) return <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Nenhum usuário corresponde à busca ou ao filtro.</p>;
-              const tone = (role: string): PillTone => role === "professor" ? "primary" : role === "student" ? "success" : "danger";
+              const tone = (_role: string): PillTone => "muted";
               return (
                 <div className="space-y-3">
                   {shown.map((p) => {

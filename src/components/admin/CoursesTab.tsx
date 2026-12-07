@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "@/hooks/use-toast";
+import { RowMenu, StatusPill } from "@/components/admin/list-ui";
 import { Plus, Pencil, Trash2, BookOpen, ArrowLeft, FolderOpen, Users, FileText, GraduationCap, User } from "lucide-react";
 
 interface Props {
@@ -113,7 +114,7 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
         {/* Modules */}
         <div>
           <div className="flex items-center gap-2 mb-3">
-            <FolderOpen className="h-4 w-4 text-primary" />
+            <FolderOpen className="h-4 w-4 text-muted-foreground" />
             <h3 className="text-sm font-semibold text-foreground">Módulos</h3>
             <span className="text-xs text-muted-foreground">({courseModules.length})</span>
           </div>
@@ -134,7 +135,7 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
                     {sc > 0 && (
                       <ul className="mt-2 space-y-0.5 border-t border-border/60 pt-2">
                         {modScenarios.slice(0, 4).map((s) => (
-                          <li key={s.id} className="flex items-start gap-1.5 text-xs text-foreground/80"><FileText className="mt-0.5 h-3 w-3 shrink-0 text-primary" /><span className="truncate" title={s.title}>{s.title}</span></li>
+                          <li key={s.id} className="flex items-start gap-1.5 text-xs text-foreground/80"><FileText className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground" /><span className="truncate" title={s.title}>{s.title}</span></li>
                         ))}
                         {sc > 4 && <li className="pl-[18px] text-xs text-muted-foreground">+{sc - 4} mais</li>}
                       </ul>
@@ -149,7 +150,7 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
         {/* Groups */}
         <div>
           <div className="flex items-center gap-2 mb-3">
-            <Users className="h-4 w-4 text-primary" />
+            <Users className="h-4 w-4 text-muted-foreground" />
             <h3 className="text-sm font-semibold text-foreground">Turmas</h3>
             <span className="text-xs text-muted-foreground">({courseGroups.length})</span>
           </div>
@@ -165,7 +166,7 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
                   </p>
                   {g.modules.length > 0 ? (
                     <div className="mt-2 flex flex-wrap gap-1">
-                      {g.modules.map((mn) => <span key={mn} className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">{mn}</span>)}
+                      {g.modules.map((mn) => <span key={mn} className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{mn}</span>)}
                     </div>
                   ) : <p className="mt-2 text-[11px] text-muted-foreground">Sem módulo vinculado</p>}
                 </div>
@@ -177,7 +178,7 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
         {/* Professors */}
         <div>
           <div className="flex items-center gap-2 mb-3">
-            <GraduationCap className="h-4 w-4 text-primary" />
+            <GraduationCap className="h-4 w-4 text-muted-foreground" />
             <h3 className="text-sm font-semibold text-foreground">Professores</h3>
             <span className="text-xs text-muted-foreground">({courseProfessors.length})</span>
           </div>
@@ -187,7 +188,7 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {courseProfessors.map((p) => (
                 <div key={p.user_id} className="flex items-center gap-2.5 rounded-xl border border-border bg-card p-3 shadow-sm">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                     <GraduationCap className="h-3.5 w-3.5" />
                   </div>
                   <span className="text-sm text-foreground truncate">{p.full_name}</span>
@@ -223,7 +224,7 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
         {/* Scenarios */}
         <div>
           <div className="flex items-center gap-2 mb-3">
-            <FileText className="h-4 w-4 text-primary" />
+            <FileText className="h-4 w-4 text-muted-foreground" />
             <h3 className="text-sm font-semibold text-foreground">Cenários</h3>
             <span className="text-xs text-muted-foreground">({courseScenarios.length})</span>
           </div>
@@ -300,7 +301,7 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
             .map((inst) => (
               <div key={inst.id}>
                 <div className="flex items-center gap-2 mb-3">
-                  <div className="h-2 w-2 rounded-full bg-primary" />
+                  <div className="h-2 w-2 rounded-full bg-muted-foreground/50" />
                   <h4 className="text-sm font-semibold text-foreground">{inst.name}</h4>
                   <span className="text-xs text-muted-foreground">
                     ({courses.filter((c) => c.institution_id === inst.id).length})
@@ -316,11 +317,11 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
                         <div
                           key={c.id}
                           onClick={() => setSelectedCourseId(c.id)}
-                          className="panel-premium group relative cursor-pointer p-5 transition-all hover:-translate-y-px hover:border-primary/40"
+                          className="panel-premium group relative cursor-pointer p-5 transition-all hover:-translate-y-px hover:border-foreground/25"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="flex items-start gap-3 min-w-0">
-                              <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                              <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                                 <BookOpen className="h-4 w-4" />
                               </div>
                               <div className="min-w-0">
@@ -328,34 +329,15 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
                                 <p className="eyebrow mt-2">
                                   {modCount} módulo{modCount !== 1 ? "s" : ""} · {grpCount} turma{grpCount !== 1 ? "s" : ""}
                                 </p>
+                                {modCount === 0 && <div className="mt-2"><StatusPill tone="warning">Sem módulos</StatusPill></div>}
                               </div>
                             </div>
                             {!readOnly && (
-                            <div className="flex gap-0.5 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-7 w-7 text-muted-foreground hover:text-primary"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setEditing(c);
-                                  setEditName(c.name);
-                                  setEditInstitutionId(c.institution_id);
-                                }}
-                              >
-                                <Pencil className="h-3.5 w-3.5" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  remove(c.id, c.name);
-                                }}
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </Button>
+                            <div onClick={(e) => e.stopPropagation()}>
+                              <RowMenu label={c.name} actions={[
+                                { label: "Editar curso", icon: <Pencil className="h-3.5 w-3.5" />, onClick: () => { setEditing(c); setEditName(c.name); setEditInstitutionId(c.institution_id); } },
+                                { label: "Excluir curso", icon: <Trash2 className="h-3.5 w-3.5" />, destructive: true, separatorBefore: true, onClick: () => remove(c.id, c.name) },
+                              ]} />
                             </div>
                             )}
                           </div>

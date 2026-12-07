@@ -292,11 +292,11 @@ export default function GroupsTab({ groups, groupMembers, profiles, modules, cou
                 expanded={isExpanded}
                 onTitleClick={() => setExpandedGroupId(isExpanded ? null : group.id)}
                 icon={<Users className="h-5 w-5" />}
-                status={!moduleName ? <StatusPill tone="warning">Sem módulo</StatusPill> : members.length === 0 ? <StatusPill tone="warning">Sem alunos</StatusPill> : <StatusPill tone="success">{moduleName}</StatusPill>}
+                status={!moduleName ? <StatusPill tone="warning">Sem módulo</StatusPill> : members.length === 0 ? <StatusPill tone="warning">Sem alunos</StatusPill> : <StatusPill tone="success">Pronta</StatusPill>}
                 title={moduleName ? <>{group.name} <span className="font-normal text-muted-foreground">· {moduleName}</span></> : group.name}
                 subtitle={`Prof. ${(group.profiles as any)?.full_name || "—"}`}
                 meta={<>
-                  <MetaChip tone={members.length === 0 ? "warning" : "primary"}>{members.length} aluno{members.length !== 1 ? "s" : ""}</MetaChip>
+                  <MetaChip tone={members.length === 0 ? "warning" : "muted"}>{members.length} aluno{members.length !== 1 ? "s" : ""}</MetaChip>
                 </>}
                 primary={
                   <Button variant="outline" size="sm" className="rounded-lg" onClick={() => setExpandedGroupId(isExpanded ? null : group.id)}>

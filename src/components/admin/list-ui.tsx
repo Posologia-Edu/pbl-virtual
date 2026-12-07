@@ -97,7 +97,7 @@ export function ListRow({ icon, status, title, subtitle, meta, primary, actions,
   return (
     <div className={cn("card-premium overflow-hidden", muted && "opacity-60")}>
       <div className="flex items-center gap-4 p-4 md:p-5">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">{icon}</div>
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">{icon}</div>
         <div className="min-w-0 flex-1">
           {status && <div className="mb-1">{status}</div>}
           <div className="font-display text-base font-semibold leading-snug text-foreground">{titleEl}</div>

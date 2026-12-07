@@ -284,7 +284,7 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
       {!readOnly && createOpen && (
       <div className="card-premium p-6">
         <div className="mb-4 flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary"><Plus className="h-4 w-4" /></div>
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-muted text-muted-foreground"><Plus className="h-4 w-4" /></div>
           <h3 className="font-display text-lg font-semibold text-foreground">Criar Problema</h3>
         </div>
         <div className="flex gap-2 mb-4">
@@ -550,8 +550,8 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
             </div>
           )}
           {generatedType && aiCoverage.length > 0 && (
-            <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
-              <h4 className="mb-2 text-sm font-semibold text-primary">🎯 Cobertura dos objetivos</h4>
+            <div className="rounded-xl border border-border bg-muted/30 p-4">
+              <h4 className="mb-2 text-sm font-semibold text-foreground">🎯 Cobertura dos objetivos</h4>
               <ul className="space-y-1">
                 {aiCoverage.map((c: any, i: number) => (
                   <li key={i} className="text-xs text-foreground/70"><strong>Objetivo {c.objective_index}:</strong> {asText(c.where_in_text)}</li>
@@ -560,8 +560,8 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
             </div>
           )}
           {generatedType && aiTutorGuide && (
-            <details className="rounded-xl border border-primary/20 bg-primary/5 p-4">
-              <summary className="cursor-pointer text-sm font-semibold text-primary">🧭 Guia do tutor (oculto do aluno)</summary>
+            <details className="rounded-xl border border-border bg-muted/30 p-4">
+              <summary className="cursor-pointer text-sm font-semibold text-foreground">🧭 Guia do tutor (oculto do aluno)</summary>
               <div className="mt-3 space-y-3 text-xs text-foreground/70">
                 {(aiTutorGuide.expected_learning_issues || []).length > 0 && (
                   <div><strong>Questões de aprendizagem esperadas</strong>
@@ -583,15 +583,15 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
             </details>
           )}
           {generatedType && aiDossier && (
-            <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
-              <h4 className="mb-2 text-sm font-semibold text-primary">🔒 Dossiê oculto do paciente</h4>
+            <div className="rounded-xl border border-border bg-muted/30 p-4">
+              <h4 className="mb-2 text-sm font-semibold text-foreground">🔒 Dossiê oculto do paciente</h4>
               <p className="whitespace-pre-wrap text-xs text-foreground/70">{asText(aiDossier)}</p>
             </div>
           )}
 
           {aiGlossary.length > 0 && (
-            <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
-              <h4 className="mb-2 text-sm font-semibold text-primary">📖 Termos desconhecidos</h4>
+            <div className="rounded-xl border border-border bg-muted/30 p-4">
+              <h4 className="mb-2 text-sm font-semibold text-foreground">📖 Termos desconhecidos</h4>
               <div className="space-y-1">
                 {aiGlossary.map((g: any, i: number) => (
                   <p key={i} className="text-xs text-foreground/70"><strong>{asText(g.term)}:</strong> {asText(g.definition)}</p>
@@ -600,8 +600,8 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
             </div>
           )}
           {aiQuestions.length > 0 && (
-            <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
-              <h4 className="mb-2 text-sm font-semibold text-primary">❓ Perguntas para o tutor</h4>
+            <div className="rounded-xl border border-border bg-muted/30 p-4">
+              <h4 className="mb-2 text-sm font-semibold text-foreground">❓ Perguntas para o tutor</h4>
               <ol className="list-decimal list-inside space-y-1">
                 {aiQuestions.map((q: any, i: number) => (
                   <li key={i} className="text-xs text-foreground/70">{asText(q)}</li>
@@ -645,7 +645,7 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
                       key={s.id}
                       menuLabel={s.title}
                       icon={<FileText className="h-5 w-5" />}
-                      status={modName ? <StatusPill tone="primary">{modName}</StatusPill> : <StatusPill tone="warning">Sem módulo</StatusPill>}
+                      status={modName ? <StatusPill tone="muted">{modName}</StatusPill> : <StatusPill tone="warning">Sem módulo</StatusPill>}
                       title={s.title}
                       subtitle={s.content}
                       meta={<>

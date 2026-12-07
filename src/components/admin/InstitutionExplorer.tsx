@@ -370,7 +370,7 @@ export default function InstitutionExplorer({ onRefresh, canCreate = false, read
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-8 w-8 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-primary"
+                                className="h-8 w-8 shrink-0 opacity-50 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity text-muted-foreground hover:text-primary"
                                 title="Atribuir administrador"
                                 onClick={(e) => {
                                   e.stopPropagation();
@@ -385,7 +385,7 @@ export default function InstitutionExplorer({ onRefresh, canCreate = false, read
                                 <Button
                                   variant="ghost"
                                   size="icon"
-                                  className="h-8 w-8 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
+                                  className="h-8 w-8 shrink-0 opacity-50 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
                                   onClick={(e) => e.stopPropagation()}
                                 >
                                   <Trash2 className="h-4 w-4" />
@@ -433,7 +433,7 @@ export default function InstitutionExplorer({ onRefresh, canCreate = false, read
                       <button
                         key={inst.id}
                         onClick={() => setSelectedAdminInst(inst)}
-                        className="panel-premium group flex w-full flex-col gap-3 p-5 text-left transition-all hover:-translate-y-px hover:border-primary/40"
+                        className="panel-premium group flex w-full flex-col gap-3 p-5 text-left transition-all hover:-translate-y-px hover:border-foreground/25"
                       >
                         <div className="flex items-center gap-3">
                           <Monogram text={inst.name} size={48} tone="gold" />
@@ -516,7 +516,7 @@ export default function InstitutionExplorer({ onRefresh, canCreate = false, read
                 <DialogContent className="max-w-lg">
                   <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                      <Building2 className="h-5 w-5 text-primary" />
+                      <Building2 className="h-5 w-5 text-muted-foreground" />
                       {selectedAdminInst?.name}
                     </DialogTitle>
                   </DialogHeader>
@@ -811,7 +811,7 @@ function DrillCard({ icon, title, subtitle, isHidden, onToggleHidden, onClick, e
       className={`group flex w-full items-center gap-4 rounded-[1.375rem] border p-5 text-left transition-all hover:-translate-y-px ${
         isHidden
           ? "border-destructive/20 bg-destructive/5 opacity-60 hover:border-destructive/30"
-          : "panel-premium hover:border-primary/40"
+          : "panel-premium hover:border-foreground/25"
       }`}
     >
       {bare ? icon : (
@@ -831,7 +831,7 @@ function DrillCard({ icon, title, subtitle, isHidden, onToggleHidden, onClick, e
         <Button
           variant="ghost"
           size="icon"
-          className={`h-8 w-8 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity ${
+          className={`h-8 w-8 shrink-0 opacity-50 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity ${
             isHidden ? "text-destructive hover:text-destructive" : "text-muted-foreground hover:text-primary"
           }`}
           title={isHidden ? "Reativar" : "Ocultar"}

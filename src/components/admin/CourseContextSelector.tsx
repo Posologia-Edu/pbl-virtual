@@ -28,7 +28,7 @@ export default function CourseContextSelector({
     <div className="mb-6 flex flex-wrap items-center gap-2 rounded-2xl border border-border/60 bg-card/60 p-2 pl-4 shadow-soft">
       <span className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Contexto</span>
       <div className="flex items-center gap-2">
-        <Building2 className="h-4 w-4 text-primary" aria-hidden />
+        <Building2 className="h-4 w-4 text-muted-foreground" aria-hidden />
         {lockInstitution && selectedInstitutionId ? (
           <div className="flex h-9 min-w-[200px] items-center rounded-xl border border-border/60 bg-background/40 px-3 text-sm font-medium text-foreground">
             {institutions.find((i) => i.id === selectedInstitutionId)?.name || "Carregando..."}
@@ -50,7 +50,7 @@ export default function CourseContextSelector({
         <>
           <ChevronRight className="h-4 w-4 text-muted-foreground/60" aria-hidden />
           <div className="flex items-center gap-2">
-            <BookOpen className="h-4 w-4 text-primary" aria-hidden />
+            <BookOpen className="h-4 w-4 text-muted-foreground" aria-hidden />
             <Select value={selectedCourseId} onValueChange={onCourseChange}>
               <SelectTrigger aria-label="Curso" className="h-9 w-[220px] rounded-xl border-border/60 bg-background/40">
                 <SelectValue placeholder="Selecionar curso" />

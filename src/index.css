@@ -418,3 +418,6 @@
   border-color: hsl(var(--foreground) / 0.15);
   background-image: repeating-linear-gradient(135deg, hsl(var(--foreground) / 0.015) 0 10px, transparent 10px 20px);
 }
+
+/* Console admin: o verde-água fica só no botão principal e nos estados; o hover dos cards é neutro. */
+.admin-console .card-premium:hover { border-color: hsl(var(--foreground) / 0.25); }
