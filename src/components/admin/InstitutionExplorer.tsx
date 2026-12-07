@@ -322,8 +322,8 @@ export default function InstitutionExplorer({ onRefresh, canCreate = false, read
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center py-16">
-          <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+        <div className="grid gap-3" role="status" aria-label="Carregando">
+          {[0, 1, 2].map((i) => <div key={i} className="shimmer h-24 rounded-[1.375rem]" />)}
         </div>
       ) : (
         <>

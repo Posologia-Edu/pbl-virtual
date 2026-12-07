@@ -246,10 +246,17 @@ export default function AdminPanel() {
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
                       placeholder="Buscar seção..."
+                      aria-label="Buscar seção"
                       value={navQuery}
                       onChange={(e) => setNavQuery(e.target.value)}
-                      className="pl-9 h-10 bg-card/60 backdrop-blur border-border/60"
+                      onKeyDown={(e) => {
+                        if (e.key !== "Enter") return;
+                        const items = filteredGroups.flatMap((g) => g.items);
+                        if (items.length > 0) { setActiveTab(items[0].value); setNavQuery(""); }
+                      }}
+                      className="pl-9 pr-16 h-10 bg-card/60 backdrop-blur border-border/60"
                     />
+                    <span aria-hidden className="kbd pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 lg:inline-flex">Ctrl K</span>
                   </div>
 
                   {/* Hidden TabsList for a11y/keyboard — actual UI below */}
@@ -259,26 +266,26 @@ export default function AdminPanel() {
                     ))}
                   </TabsList>
 
-                  <nav className="space-y-5">
+                  <nav className="flex gap-6 overflow-x-auto pb-2 scrollbar-thin lg:block lg:space-y-5 lg:overflow-visible lg:pb-0" aria-label="Seções do console">
                     {filteredGroups.map((group) => (
-                      <div key={group.id}>
+                      <div key={group.id} className="shrink-0 lg:shrink">
                         <div className="flex items-center gap-2 px-2 mb-2">
                           <group.icon className="h-3.5 w-3.5 text-muted-foreground" />
                           <span className="eyebrow !text-[10.5px] opacity-80">
                             {group.label}
                           </span>
                         </div>
-                        <ul className="space-y-1">
+                        <ul className="flex gap-1 lg:block lg:space-y-1">
                           {group.items.map((item) => {
                             const isActive = activeTab === item.value;
                             const Icon = item.icon;
                             return (
-                              <li key={item.value}>
+                              <li key={item.value} className="shrink-0 lg:shrink">
                                 <button
                                   type="button"
                                   onClick={() => setActiveTab(item.value)}
                                   className={cn(
-                                    "group w-full flex items-center gap-3 rounded-[0.7rem] px-3 py-2.5 text-sm font-medium transition-all",
+                                    "group w-full whitespace-nowrap flex items-center gap-3 rounded-[0.7rem] px-3 py-2.5 text-sm font-medium transition-all",
                                     "border border-transparent",
                                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                                     isActive

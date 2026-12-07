@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import {
   LayoutDashboard, BarChart3, Settings, DoorOpen, Mail, LifeBuoy, BookOpen, Users, FolderOpen,
   FileText, Sparkles, Palette, Building2, Moon, Sun, LogOut, CalendarDays, GraduationCap,
+  CreditCard, Bot, Rocket, ShieldCheck,
 } from "lucide-react";
 import {
   CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator,
@@ -67,6 +68,17 @@ export default function CommandPalette({ open, onOpenChange }: Props) {
     { label: "Admin · Cenários", tab: "scenarios", icon: FileText },
     { label: "Admin · Cenários adaptativos (IA)", tab: "adaptive", icon: Sparkles },
     { label: "Admin · Branding", tab: "branding", icon: Palette },
+    ...(has("admin")
+      ? [
+          { label: "Admin · Financeiro", tab: "financial", icon: CreditCard },
+          { label: "Admin · Convites", tab: "invites", icon: Mail },
+          { label: "Admin · API Keys IA", tab: "ai-keys", icon: Bot },
+          { label: "Admin · Analytics", tab: "analytics", icon: BarChart3 },
+          { label: "Admin · Pipeline", tab: "pipeline", icon: Rocket },
+          { label: "Admin · Suporte", tab: "support", icon: LifeBuoy },
+        ]
+      : []),
+    { label: "Admin · Segurança", tab: "security", icon: ShieldCheck },
   ];
 
   const dark = resolvedTheme !== "light";

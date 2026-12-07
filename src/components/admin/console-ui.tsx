@@ -10,7 +10,7 @@ export function ConsoleHero({ eyebrow, title, description, actions }: {
     <section className="mb-8 flex flex-wrap items-end justify-between gap-6">
       <div className="flex max-w-2xl flex-col gap-4">
         <span className="eyebrow">{eyebrow}</span>
-        <h2 className="font-serif text-5xl leading-[1] text-foreground lg:text-6xl [text-wrap:balance]">{title}</h2>
+        <h2 className="font-serif text-4xl leading-[1] text-foreground sm:text-5xl lg:text-6xl [text-wrap:balance]">{title}</h2>
         {description && <p className="max-w-xl text-base leading-relaxed text-muted-foreground">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
@@ -24,13 +24,12 @@ export interface Stat { label: string; value: ReactNode; caption?: string; highl
 export function StatStrip({ stats }: { stats: Stat[] }) {
   return (
     <section
-      className="panel-premium mb-8 grid overflow-hidden"
-      style={{ gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}
+      className="panel-premium mb-8 grid grid-cols-2 overflow-hidden md:[grid-template-columns:repeat(auto-fit,minmax(180px,1fr))]"
     >
       {stats.map((s, i) => (
         <div
           key={s.label}
-          className={cn("flex flex-col gap-3 p-6", i > 0 && "border-l border-foreground/[0.06]", s.highlight && "bg-gradient-to-br from-[hsl(40_35%_72%/0.08)] to-transparent")}
+          className={cn("flex flex-col gap-3 p-6", i > 0 && "border-l border-foreground/[0.06] max-md:odd:border-l-0", i >= 2 && "max-md:border-t max-md:border-foreground/[0.06]", s.highlight && "bg-gradient-to-br from-[hsl(40_35%_72%/0.08)] to-transparent")}
         >
           <span className="eyebrow" style={s.highlight ? { color: "hsl(40 35% 72%)" } : undefined}>{s.label}</span>
           <span className="numeral text-5xl" style={s.highlight ? { color: "hsl(40 40% 82%)" } : undefined}>{s.value}</span>
