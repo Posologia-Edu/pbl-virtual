@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import EmptyState from "@/components/premium/EmptyState";
 import { toast } from "@/hooks/use-toast";
-import { Plus, Pencil, Trash2, FileText, Sparkles, Send, Loader2, Copy, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { BookOpen, Plus, Pencil, Trash2, FileText, Sparkles, Send, Loader2, Copy, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { PROBLEM_TYPES, DEFAULT_TYPE, DEFAULT_OPTIONS, suggestProblemType, joinStages, type ScenarioStage, type ProblemTypeId, type GenerationOptions } from "@/data/problemTypes";
 
 interface Props {
@@ -239,10 +239,19 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
         eyebrow={`Conteúdo PBL · ${String(filteredScenarios.length).padStart(2, "0")} cenários`}
         title={<>Biblioteca de <em className="text-primary">cenários</em>.</>}
         description="Crie problemas manualmente ou gere propostas com IA para cada módulo."
-        actions={!readOnly && (
-          <Button onClick={() => setCreateOpen((v) => !v)} className="h-11 rounded-xl px-5 font-semibold">
-            <Plus className="mr-2 h-4 w-4" />{createOpen ? "Fechar formulário" : "Novo cenário"}
-          </Button>
+        actions={(
+          <>
+            <Button asChild variant="outline" className="h-11 rounded-xl px-5 font-semibold">
+              <a href="/como-funciona/metodologia" target="_blank" rel="noopener noreferrer">
+                <BookOpen className="mr-2 h-4 w-4" />Metodologia dos cenários
+              </a>
+            </Button>
+            {!readOnly && (
+              <Button onClick={() => setCreateOpen((v) => !v)} className="h-11 rounded-xl px-5 font-semibold">
+                <Plus className="mr-2 h-4 w-4" />{createOpen ? "Fechar formulário" : "Novo cenário"}
+              </Button>
+            )}
+          </>
         )}
       />
       <StatStrip stats={[
