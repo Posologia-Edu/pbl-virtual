@@ -26,6 +26,16 @@ interface Props {
   readOnly?: boolean;
 }
 
+
+// Converte qualquer valor devolvido pela IA em texto seguro para renderizar (objeto/lista não derrubam a tela).
+const asText = (v: any): string => {
+  if (v == null) return "";
+  if (typeof v === "string") return v;
+  if (Array.isArray(v)) return v.map(asText).filter(Boolean).join("; ");
+  if (typeof v === "object") return Object.entries(v).map(([k, x]) => `${k}: ${asText(x)}`).join("\n");
+  return String(v);
+};
+
 export default function ScenariosTab({ scenarios, modules, rooms, courses, institutions, groups, selectedCourseId, onRefresh, readOnly }: Props) {
   const { subscription, isAdmin } = useAuth();
   const canGenerateAI = subscription.aiScenarioGeneration || isAdmin;
@@ -479,10 +489,10 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
                       setAiStages(stages.length > 1 ? stages : []);
                       setScenarioText(stages.length > 1 ? joinStages(stages) : (data.scenario || ""));
                       if (data.title && !scenarioTitle.trim()) setScenarioTitle(data.title);
-                      setAiGlossary(data.glossary || []);
-                      setAiQuestions(data.questions || []);
+                      setAiGlossary(Array.isArray(data.glossary) ? data.glossary : []);
+                      setAiQuestions(Array.isArray(data.questions) ? data.questions : []);
                       setAiTutorGuide(data.tutor_guide || null);
-                      setAiCoverage(data.coverage || []);
+                      setAiCoverage(Array.isArray(data.coverage) ? data.coverage : []);
                       setAiQuality(data.quality_report || null);
                       setAiDossier(data.patient_dossier || null);
                       setGeneratedType(problemType);
@@ -521,7 +531,7 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
               ) : (
                 <ul className="list-disc list-inside space-y-1">
                   {aiQuality.flags.map((f: any, i: number) => (
-                    <li key={i} className="text-xs text-foreground/70"><strong>{f.check}</strong> ({f.severity}): {f.detail}</li>
+                    <li key={i} className="text-xs text-foreground/70"><strong>{asText(f.check)}</strong> ({asText(f.severity)}): {asText(f.detail)}</li>
                   ))}
                 </ul>
               )}
@@ -532,7 +542,7 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
               <h4 className="mb-2 text-sm font-semibold text-primary">🎯 Cobertura dos objetivos</h4>
               <ul className="space-y-1">
                 {aiCoverage.map((c: any, i: number) => (
-                  <li key={i} className="text-xs text-foreground/70"><strong>Objetivo {c.objective_index}:</strong> {c.where_in_text}</li>
+                  <li key={i} className="text-xs text-foreground/70"><strong>Objetivo {c.objective_index}:</strong> {asText(c.where_in_text)}</li>
                 ))}
               </ul>
             </div>
@@ -543,19 +553,19 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
               <div className="mt-3 space-y-3 text-xs text-foreground/70">
                 {(aiTutorGuide.expected_learning_issues || []).length > 0 && (
                   <div><strong>Questões de aprendizagem esperadas</strong>
-                    <ul className="list-disc list-inside">{aiTutorGuide.expected_learning_issues.map((q: any, i: number) => <li key={i}>{q.issue}{q.objective_index ? ` (obj. ${q.objective_index})` : ""}</li>)}</ul></div>
+                    <ul className="list-disc list-inside">{aiTutorGuide.expected_learning_issues.map((q: any, i: number) => <li key={i}>{asText(q.issue)}{q.objective_index ? ` (obj. ${q.objective_index})` : ""}</li>)}</ul></div>
                 )}
                 {(aiTutorGuide.key_cues || []).length > 0 && (
                   <div><strong>Pistas-chave</strong>
-                    <ul className="list-disc list-inside">{aiTutorGuide.key_cues.map((q: any, i: number) => <li key={i}>{q.cue}: {q.why_it_matters}</li>)}</ul></div>
+                    <ul className="list-disc list-inside">{aiTutorGuide.key_cues.map((q: any, i: number) => <li key={i}>{asText(q.cue)}: {asText(q.why_it_matters)}</li>)}</ul></div>
                 )}
                 {(aiTutorGuide.likely_hypotheses || []).length > 0 && (
                   <div><strong>Hipóteses prováveis</strong>
-                    <ul className="list-disc list-inside">{aiTutorGuide.likely_hypotheses.map((q: string, i: number) => <li key={i}>{q}</li>)}</ul></div>
+                    <ul className="list-disc list-inside">{aiTutorGuide.likely_hypotheses.map((q: any, i: number) => <li key={i}>{asText(q)}</li>)}</ul></div>
                 )}
                 {(aiTutorGuide.pitfalls || []).length > 0 && (
                   <div><strong>Armadilhas</strong>
-                    <ul className="list-disc list-inside">{aiTutorGuide.pitfalls.map((q: string, i: number) => <li key={i}>{q}</li>)}</ul></div>
+                    <ul className="list-disc list-inside">{aiTutorGuide.pitfalls.map((q: any, i: number) => <li key={i}>{asText(q)}</li>)}</ul></div>
                 )}
               </div>
             </details>
@@ -563,7 +573,7 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
           {generatedType && aiDossier && (
             <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
               <h4 className="mb-2 text-sm font-semibold text-primary">🔒 Dossiê oculto do paciente</h4>
-              <p className="whitespace-pre-wrap text-xs text-foreground/70">{aiDossier}</p>
+              <p className="whitespace-pre-wrap text-xs text-foreground/70">{asText(aiDossier)}</p>
             </div>
           )}
 
@@ -572,7 +582,7 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
               <h4 className="mb-2 text-sm font-semibold text-primary">📖 Termos desconhecidos</h4>
               <div className="space-y-1">
                 {aiGlossary.map((g: any, i: number) => (
-                  <p key={i} className="text-xs text-foreground/70"><strong>{g.term}:</strong> {g.definition}</p>
+                  <p key={i} className="text-xs text-foreground/70"><strong>{asText(g.term)}:</strong> {asText(g.definition)}</p>
                 ))}
               </div>
             </div>
@@ -581,8 +591,8 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
             <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
               <h4 className="mb-2 text-sm font-semibold text-primary">❓ Perguntas para o tutor</h4>
               <ol className="list-decimal list-inside space-y-1">
-                {aiQuestions.map((q: string, i: number) => (
-                  <li key={i} className="text-xs text-foreground/70">{q}</li>
+                {aiQuestions.map((q: any, i: number) => (
+                  <li key={i} className="text-xs text-foreground/70">{asText(q)}</li>
                 ))}
               </ol>
             </div>

@@ -235,7 +235,16 @@ Deno.serve(async (req) => {
         questions: parsed.questions || [],
         tutor_guide: parsed.tutor_guide || null,
         coverage: Array.isArray(parsed.coverage) ? parsed.coverage : [],
-        patient_dossier: typeof parsed.patient_dossier === "string" ? parsed.patient_dossier : null,
+        patient_dossier: (() => {
+          const d = parsed.patient_dossier;
+          if (typeof d === "string") return d;
+          if (d && typeof d === "object") {
+            const flat = (v: any): string => Array.isArray(v) ? v.map(flat).join("; ") : (v && typeof v === "object") ? Object.entries(v).map(([k, x]) => `${k}: ${flat(x)}`).join("
+") : String(v ?? "");
+            return flat(d);
+          }
+          return null;
+        })(),
         quality_report: quality,
         problem_type: problemType,
         model: ai.model,
