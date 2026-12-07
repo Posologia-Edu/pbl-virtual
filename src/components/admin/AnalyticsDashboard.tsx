@@ -1,3 +1,4 @@
+import { ConsoleHero, StatStrip, ConsoleTitle } from "@/components/admin/console-ui";
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -33,13 +34,13 @@ function KPICard({ title, value, subtitle, icon: Icon, iconColor = "text-primary
 }) {
   return (
     <Card className="card-premium">
-      <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
-        <Icon className={`h-4 w-4 ${iconColor}`} />
-      </CardHeader>
-      <CardContent>
-        <div className="font-display text-2xl font-semibold text-foreground">{value}</div>
-        {subtitle && <p className="text-xs text-muted-foreground mt-1">{subtitle}</p>}
+      <CardContent className="flex flex-col gap-4 p-6">
+        <div className="flex items-center justify-between">
+          <span className="eyebrow">{title}</span>
+          <Icon className={`h-4 w-4 opacity-70 ${iconColor}`} />
+        </div>
+        <div className="numeral text-5xl text-foreground">{value}</div>
+        {subtitle && <p className="text-xs text-muted-foreground">{subtitle}</p>}
       </CardContent>
     </Card>
   );
@@ -301,11 +302,12 @@ export default function AnalyticsDashboard() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-4">
-        <div>
-          <h2 className="font-display text-xl font-semibold text-foreground">Dashboard de Analytics</h2>
-          <p className="text-sm text-muted-foreground">Visão completa do sistema — apenas superadmin</p>
-        </div>
+      <div className="flex flex-wrap items-end justify-between gap-6">
+        <ConsoleTitle
+          eyebrow="Operação · Somente superadmin"
+          title={<>Analytics da <em className="text-primary">plataforma</em>.</>}
+          description="Visitantes, uso de IA, plataforma e engajamento em uma visão única."
+        />
         <div className="flex items-center gap-2">
           <div className="flex rounded-xl border border-border/60 bg-card/60 overflow-hidden">
             {(["7d", "30d", "90d"] as Period[]).map(p => (

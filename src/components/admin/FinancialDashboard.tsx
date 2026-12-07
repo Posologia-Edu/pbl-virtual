@@ -1,3 +1,4 @@
+import { ConsoleHero, StatStrip, ConsoleTitle } from "@/components/admin/console-ui";
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -146,62 +147,23 @@ export default function FinancialDashboard() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-bold text-foreground">Dashboard Financeiro</h2>
-          <p className="text-sm text-muted-foreground">Visão geral das assinaturas e receita</p>
-        </div>
+      <div className="flex flex-wrap items-end justify-between gap-6">
+        <ConsoleTitle
+          eyebrow="Operação · Receita"
+          title={<>Visão <em className="text-primary">financeira</em>.</>}
+          description="Assinaturas, receita recorrente e planos em um só lugar."
+        />
         <Button variant="outline" size="sm" onClick={fetchData} className="gap-2">
           <RefreshCw className="h-4 w-4" /> Atualizar
         </Button>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="rounded-2xl border-border/50">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">MRR</CardTitle>
-            <DollarSign className="h-4 w-4 text-green-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-foreground">R$ {mrr.toLocaleString("pt-BR")}</div>
-            <p className="text-xs text-muted-foreground mt-1">{activeSubs.length} assinatura(s) ativa(s)</p>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-2xl border-border/50">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Assinantes Ativos</CardTitle>
-            <Users className="h-4 w-4 text-primary" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-foreground">{activeSubs.length}</div>
-            <p className="text-xs text-muted-foreground mt-1">de {subscriptions.length} total</p>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-2xl border-border/50">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Pagamentos Atrasados</CardTitle>
-            <AlertTriangle className="h-4 w-4 text-orange-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-foreground">{pastDue.length}</div>
-            <p className="text-xs text-muted-foreground mt-1">requer atenção</p>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-2xl border-border/50">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Churn (mês)</CardTitle>
-            <TrendingUp className="h-4 w-4 text-red-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-foreground">{canceledThisMonth.length}</div>
-            <p className="text-xs text-muted-foreground mt-1">cancelamentos este mês</p>
-          </CardContent>
-        </Card>
-      </div>
+      <StatStrip stats={[
+        { label: "MRR", value: `R$ ${mrr.toLocaleString("pt-BR")}`, caption: `${activeSubs.length} assinatura(s) ativa(s)`, highlight: true },
+        { label: "Assinantes ativos", value: activeSubs.length, caption: `de ${subscriptions.length} no total` },
+        { label: "Pagamentos atrasados", value: pastDue.length, caption: "Requer atenção" },
+        { label: "Churn do mês", value: canceledThisMonth.length, caption: "Cancelamentos este mês" },
+      ]} />
 
       {/* Plan distribution */}
       <Card className="rounded-2xl border-border/50">

@@ -114,3 +114,14 @@ export function ConsoleDrawer({ open, onOpenChange, eyebrow, title, hideTitle, c
     </Sheet>
   );
 }
+
+/** Título de seção sem moldura, para telas cujo cabeçalho já tem ações próprias. */
+export function ConsoleTitle({ eyebrow, title, description }: { eyebrow: ReactNode; title: ReactNode; description?: ReactNode }) {
+  return (
+    <div className="flex max-w-2xl flex-col gap-3">
+      <span className="eyebrow">{eyebrow}</span>
+      <h2 className="font-serif text-4xl leading-[1] text-foreground lg:text-5xl [text-wrap:balance]">{title}</h2>
+      {description && <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">{description}</p>}
+    </div>
+  );
+}

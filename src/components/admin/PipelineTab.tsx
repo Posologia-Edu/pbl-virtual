@@ -1,3 +1,4 @@
+import { ConsoleHero, StatStrip, ConsoleTitle } from "@/components/admin/console-ui";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -117,16 +118,12 @@ export default function PipelineTab() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-start justify-between">
-        <div>
-          <h2 className="flex items-center gap-2 text-xl font-bold text-foreground">
-            <Rocket className="h-5 w-5 text-primary" />
-            Pipeline de Atualizações
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Histórico de funcionalidades e planejamento futuro do sistema.
-          </p>
-        </div>
+      <div className="flex flex-wrap items-end justify-between gap-6">
+        <ConsoleTitle
+          eyebrow="Operação · Roadmap"
+          title={<>Pipeline de <em className="text-primary">atualizações</em>.</>}
+          description="Histórico de funcionalidades e planejamento futuro do sistema."
+        />
         <div className="flex items-center gap-2">
           <Button
             variant="outline"

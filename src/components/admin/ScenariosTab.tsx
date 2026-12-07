@@ -1,3 +1,4 @@
+import { ConsoleHero, StatStrip, ConsoleTitle } from "@/components/admin/console-ui";
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -28,6 +29,7 @@ interface Props {
 export default function ScenariosTab({ scenarios, modules, rooms, courses, institutions, groups, selectedCourseId, onRefresh, readOnly }: Props) {
   const { subscription, isAdmin } = useAuth();
   const canGenerateAI = subscription.aiScenarioGeneration || isAdmin;
+  const [createOpen, setCreateOpen] = useState(false);
   const [scenarioTitle, setScenarioTitle] = useState("");
   const [scenarioText, setScenarioText] = useState("");
   const [scenarioModuleId, setScenarioModuleId] = useState("");
@@ -232,9 +234,23 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
   }
 
   return (
-    <div className="max-w-4xl space-y-8">
+    <div className="max-w-5xl space-y-8">
+      <ConsoleHero
+        eyebrow={`Conteúdo PBL · ${String(filteredScenarios.length).padStart(2, "0")} cenários`}
+        title={<>Biblioteca de <em className="text-primary">cenários</em>.</>}
+        description="Crie problemas manualmente ou gere propostas com IA para cada módulo."
+        actions={!readOnly && (
+          <Button onClick={() => setCreateOpen((v) => !v)} className="h-11 rounded-xl px-5 font-semibold">
+            <Plus className="mr-2 h-4 w-4" />{createOpen ? "Fechar formulário" : "Novo cenário"}
+          </Button>
+        )}
+      />
+      <StatStrip stats={[
+        { label: "Cenários", value: filteredScenarios.length },
+        { label: "Módulos com cenários", value: new Set(filteredScenarios.map((x: any) => x.module_id).filter(Boolean)).size, highlight: true },
+      ]} />
       {/* Create scenario */}
-      {!readOnly && (
+      {!readOnly && createOpen && (
       <div className="card-premium p-6">
         <div className="mb-4 flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary"><Plus className="h-4 w-4" /></div>
@@ -572,19 +588,19 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
 
       {/* Scenario library */}
       <div>
-        <div className="mb-4 flex items-center gap-2">
-          <h3 className="font-display text-lg font-semibold text-foreground">Biblioteca de Cenários</h3>
-          <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">{filteredScenarios.length}</span>
+        <div className="mb-4 flex items-baseline justify-between">
+          <h3 className="font-serif text-3xl leading-none text-foreground">Todos os cenários</h3>
+          <span className="eyebrow">{filteredScenarios.length} {filteredScenarios.length === 1 ? "registro" : "registros"}</span>
         </div>
         {filteredScenarios.length === 0 ? (
-          <EmptyState icon={FileText} title="Nenhum cenário neste curso" description="Crie um problema manualmente ou gere um com IA no formulário acima." />
+          <EmptyState icon={FileText} title="Nenhum cenário neste curso" description="Use o botão Novo cenário para criar um problema manualmente ou gerar um com IA." />
         ) : (
           <div className="space-y-3">
             {filteredScenarios.map((s) => (
               <div key={s.id} className="card-premium p-5">
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
-                    <p className="font-display text-base font-semibold text-foreground">{s.title}</p>
+                    <p className="font-serif text-2xl leading-tight text-foreground">{s.title}</p>
                     <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
                       <span className="rounded-full bg-primary/10 px-2.5 py-0.5 font-medium text-primary">
                         {(s.modules as any)?.name ? (s.modules as any).name : "Sem módulo"}

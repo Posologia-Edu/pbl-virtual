@@ -1,3 +1,4 @@
+import { ConsoleHero, StatStrip, ConsoleTitle } from "@/components/admin/console-ui";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -105,12 +106,13 @@ export default function AdaptiveScenariosTab({ groups, scenarios, selectedCourse
 
   return (
     <div className="space-y-6">
+      <ConsoleTitle
+        eyebrow="Conteúdo PBL · Inteligência artificial"
+        title={<>Cenários <em className="text-primary">adaptativos</em>.</>}
+      />
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-primary" />
-            Motor de Cenários Adaptativos
-          </CardTitle>
+          <CardTitle className="sr-only">Motor de Cenários Adaptativos</CardTitle>
           <p className="text-sm text-muted-foreground">
             Analisa desempenho do grupo e gera cenários PBL focados nas lacunas detectadas.
           </p>
