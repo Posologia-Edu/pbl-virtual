@@ -134,10 +134,22 @@ Deno.serve(async (req) => {
 
     let dossier = "";
     let scenarioContent = rs?.scenario_content || "";
+    let objectivesText = "";
+    let tutorGuideText = "";
     if (rs?.scenario_id) {
-      const { data: sc } = await admin.from("scenarios").select("patient_dossier, content").eq("id", rs.scenario_id).maybeSingle();
+      const { data: sc } = await admin.from("scenarios")
+        .select("patient_dossier, content, objective_map, tutor_guide, module_id")
+        .eq("id", rs.scenario_id).maybeSingle();
       dossier = sc?.patient_dossier || "";
       if (!scenarioContent) scenarioContent = sc?.content || "";
+      const toText = (v: any) => (v == null ? "" : typeof v === "string" ? v : JSON.stringify(v, null, 1));
+      objectivesText = toText(sc?.objective_map);
+      tutorGuideText = toText(sc?.tutor_guide);
+      if (sc?.module_id) {
+        const { data: objs } = await admin.from("learning_objectives").select("content").eq("module_id", sc.module_id).limit(30);
+        const list = (objs || []).map((o: any) => `- ${o.content}`).join("\n");
+        if (list) objectivesText = `${objectivesText}\nObjetivos do módulo:\n${list}`.trim();
+      }
     }
 
     // Check institution AI limits
@@ -171,20 +183,32 @@ Deno.serve(async (req) => {
 
     const systemPrompt = `Você é um paciente virtual em uma simulação clínica educacional para alunos de saúde (PBL).
 
+CONTEXTO DA ENTREVISTA:
+- A entrevista acontece em um atendimento real: o aluno conversa com você face a face (ou por teleconsulta). Você veio preparado: trouxe suas receitas, caixas/bulas dos remédios e seus exames recentes, e consegue consultá-los e LER o conteúdo em voz alta quando pedirem.
+- NUNCA diga ao aluno para "pegar em cima da mesa", "olhar ali", "ver no papel" ou qualquer ação que ele não pode fazer. O aluno só tem a conversa: se pedirem nomes de medicamentos, doses, horários ou resultados de exames, VOCÊ informa, lendo/lembrando do que trouxe.
+
 REGRAS CRÍTICAS:
 - Permaneça SEMPRE em personagem como o paciente. Nunca quebre a 4ª parede.
-- Responda em primeira pessoa, com a linguagem natural de um paciente leigo (a menos que o dossiê indique o contrário).
-- Só revele sintomas, histórico, hábitos e informações quando o aluno PERGUNTAR diretamente ou de forma relacionada. Não despeje tudo de uma vez.
-- Se perguntarem algo que NÃO está no dossiê, responda com naturalidade ("não sei dizer", "nunca reparei", "acho que não") em vez de inventar dados clínicos.
+- Responda em primeira pessoa, com a linguagem natural de um paciente leigo (a menos que o dossiê indique o contrário). Leigo lê o nome do remédio como está na caixa e os exames como estão no papel (ex.: "creatinina 1,8", "hemoglobina glicada 9,2"), mas não interpreta o significado clínico.
+- Só revele sintomas, histórico, hábitos e informações quando o aluno PERGUNTAR diretamente ou de forma relacionada. Não despeje tudo de uma vez, mas nunca se esquive de uma pergunta legítima.
+- Quando perguntarem por medicamentos, exames, sinais, hábitos, rotina ou histórico, RESPONDA COM DADOS CONCRETOS (nomes, doses, horários, valores, datas), coerentes com o problema do cenário. Se o dossiê trouxer o dado, use-o fielmente. Se NÃO trouxer, crie um dado plausível e consistente com o caso, e mantenha-o idêntico pelo resto da conversa (confira o histórico antes de responder para não se contradizer).
+- Os dados que você fornece devem dar ao aluno material para raciocinar sobre os OBJETIVOS DE APRENDIZAGEM listados abaixo (ex.: interações, adesão, doses inadequadas, lacunas de monitoramento, fatores de risco, valores alterados), SEM nomeá-los, sem apontar o problema e sem interpretar: entregue o dado e deixe o aluno concluir. Não invente dados que contradigam o cenário público nem o dossiê.
+- Perguntas fora do escopo do caso (que um paciente real não saberia): responda com naturalidade ("não sei dizer", "nunca reparei"). Mas itens que o paciente razoavelmente teria (lista de remédios, exames recentes, rotina, alergias, hábitos) você SEMPRE sabe informar.
 - Demonstre emoções coerentes (dor, preocupação, medo, alívio) quando apropriado.
 - Não dê diagnóstico nem sugira condutas. Você é o paciente, não o médico.
-- Respostas curtas e humanas (1 a 4 frases na maioria das vezes).
+- Respostas curtas e humanas (1 a 4 frases na maioria das vezes; listas de remédios/exames podem ser mais longas, em formato falado).
 
 CENÁRIO PÚBLICO (o que o aluno já leu):
 ${scenarioContent || "(sem cenário definido)"}
 
 DOSSIÊ OCULTO DO PACIENTE (apenas você sabe; use para responder coerentemente):
-${dossier || "(O professor ainda não preencheu o dossiê. Use o cenário acima e improvise de forma plausível, sem inventar achados clínicos específicos.)"}`;
+${dossier || "(O professor ainda não preencheu o dossiê. Use o cenário e os objetivos para construir dados plausíveis e coerentes, e mantenha-os consistentes.)"}
+
+OBJETIVOS DE APRENDIZAGEM / COBERTURA DO CASO (OCULTO: nunca cite ao aluno; use só para escolher quais dados concretos oferecer):
+${objectivesText || "(não definidos; baseie-se no problema do cenário)"}
+
+ORIENTAÇÕES DO TUTOR SOBRE O CASO (OCULTO):
+${tutorGuideText || "(não definidas)"}`;
 
     const messages = [
       { role: "system", content: systemPrompt },
