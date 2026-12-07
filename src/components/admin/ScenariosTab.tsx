@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import EmptyState from "@/components/premium/EmptyState";
+import { ListRow, ListToolbar, StatusPill, MetaChip } from "@/components/admin/list-ui";
 import { toast } from "@/hooks/use-toast";
 import { BookOpen, Plus, Pencil, Trash2, FileText, Sparkles, Send, Loader2, Copy, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { PROBLEM_TYPES, DEFAULT_TYPE, DEFAULT_OPTIONS, suggestProblemType, joinStages, type ScenarioStage, type ProblemTypeId, type GenerationOptions } from "@/data/problemTypes";
@@ -86,6 +87,17 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
   const filteredModules = selectedCourseId
     ? modules.filter((m) => m.course_id === selectedCourseId)
     : modules;
+
+  const [libSearch, setLibSearch] = useState("");
+  const [libModule, setLibModule] = useState("all");
+  const [libSort, setLibSort] = useState("recent");
+  const visibleScenarios = (() => {
+    const q = libSearch.trim().toLowerCase();
+    const list = filteredScenarios.filter((s) =>
+      (libModule === "all" || (libModule === "none" ? !s.module_id : s.module_id === libModule)) &&
+      (!q || `${s.title} ${s.content}`.toLowerCase().includes(q)));
+    return libSort === "az" ? [...list].sort((x, y) => x.title.localeCompare(y.title, "pt-BR")) : list;
+  })();
 
   const filteredRooms = selectedCourseId
     ? rooms.filter((r) => {
@@ -614,48 +626,50 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
         {filteredScenarios.length === 0 ? (
           <EmptyState icon={FileText} title="Nenhum cenário neste curso" description="Use o botão Novo cenário para criar um problema manualmente ou gerar um com IA." />
         ) : (
-          <div className="space-y-3">
-            {filteredScenarios.map((s) => (
-              <div key={s.id} className="card-premium p-5">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-serif text-2xl leading-tight text-foreground">{s.title}</p>
-                    <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
-                      <span className="rounded-full bg-primary/10 px-2.5 py-0.5 font-medium text-primary">
-                        {(s.modules as any)?.name ? (s.modules as any).name : "Sem módulo"}
-                      </span>
-                      <span className="rounded-full bg-muted px-2.5 py-0.5 text-muted-foreground">{s.content.length} caracteres</span>
-                      {s.tutor_glossary && <span className="rounded-full bg-success/10 px-2.5 py-0.5 text-success">Glossário</span>}
-                      {s.tutor_questions && <span className="rounded-full bg-success/10 px-2.5 py-0.5 text-success">Perguntas</span>}
-                    </div>
-                    <p className="text-xs text-muted-foreground/70 mt-2 line-clamp-2">{s.content}</p>
-                  </div>
-                  {!readOnly && (
-                  <div className="flex shrink-0 gap-1">
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary"
-                      title="Copiar para outro curso" aria-label="Copiar para outro curso"
-                      onClick={() => { setCopyingScenario(s); setCopyTargetCourseId(""); setCopyTargetModuleId(""); }}>
-                      <Copy className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary"
-                      title="Liberar para turmas" aria-label="Liberar para turmas"
-                      onClick={() => setReleaseScenarioId(s.id)}>
-                      <Send className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary" aria-label="Editar cenário"
-                      onClick={() => { setEditingScenario(s); setEditScenarioTitle(s.title); setEditScenarioContent(s.content); setEditScenarioModuleId(s.module_id || ""); setEditPatientDossier(s.patient_dossier || ""); }}>
-                      <Pencil className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" aria-label="Excluir cenário"
-                      onClick={() => deleteScenario(s.id, s.title)}>
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                  )}
-                </div>
+          <>
+            <ListToolbar
+              search={libSearch} onSearch={setLibSearch} placeholder="Buscar cenário por título ou texto"
+              filters={[
+                { label: "Módulo", value: libModule, onChange: setLibModule, options: [{ value: "all", label: "Todos os módulos" }, { value: "none", label: "Sem módulo" }, ...filteredModules.map((m) => ({ value: m.id, label: m.name }))] },
+                { label: "Ordenação", value: libSort, onChange: setLibSort, options: [{ value: "recent", label: "Mais recentes" }, { value: "az", label: "Título (A–Z)" }] },
+              ]}
+            />
+            {visibleScenarios.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Nenhum cenário corresponde à busca ou ao filtro.</p>
+            ) : (
+              <div className="space-y-3">
+                {visibleScenarios.map((s) => {
+                  const modName = (s.modules as any)?.name as string | undefined;
+                  return (
+                    <ListRow
+                      key={s.id}
+                      menuLabel={s.title}
+                      icon={<FileText className="h-5 w-5" />}
+                      status={modName ? <StatusPill tone="primary">{modName}</StatusPill> : <StatusPill tone="warning">Sem módulo</StatusPill>}
+                      title={s.title}
+                      subtitle={s.content}
+                      meta={<>
+                        <MetaChip>{s.content.length} caracteres</MetaChip>
+                        {s.tutor_glossary && <MetaChip tone="success">Glossário</MetaChip>}
+                        {s.tutor_questions && <MetaChip tone="success">Perguntas</MetaChip>}
+                        {s.patient_dossier && <MetaChip tone="success">Dossiê</MetaChip>}
+                      </>}
+                      primary={!readOnly && (
+                        <Button variant="outline" size="sm" className="rounded-lg" onClick={() => setReleaseScenarioId(s.id)}>
+                          <Send className="mr-1.5 h-3.5 w-3.5" /> Liberar
+                        </Button>
+                      )}
+                      actions={readOnly ? [] : [
+                        { label: "Editar", icon: <Pencil className="h-3.5 w-3.5" />, onClick: () => { setEditingScenario(s); setEditScenarioTitle(s.title); setEditScenarioContent(s.content); setEditScenarioModuleId(s.module_id || ""); setEditPatientDossier(s.patient_dossier || ""); } },
+                        { label: "Copiar para outro curso", icon: <Copy className="h-3.5 w-3.5" />, onClick: () => { setCopyingScenario(s); setCopyTargetCourseId(""); setCopyTargetModuleId(""); } },
+                        { label: "Excluir", icon: <Trash2 className="h-3.5 w-3.5" />, destructive: true, separatorBefore: true, onClick: () => deleteScenario(s.id, s.title) },
+                      ]}
+                    />
+                  );
+                })}
               </div>
-            ))}
-          </div>
+            )}
+          </>
         )}
       </div>
 

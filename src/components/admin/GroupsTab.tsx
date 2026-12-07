@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import EmptyState from "@/components/premium/EmptyState";
 import { toast } from "@/hooks/use-toast";
+import { ListRow, ListToolbar, StatusPill, MetaChip } from "@/components/admin/list-ui";
 import { Plus, Pencil, Trash2, Users, BookOpen, ChevronDown, ChevronUp, AlertTriangle } from "lucide-react";
 
 interface SubscriptionLimits {
@@ -40,6 +41,8 @@ export default function GroupsTab({ groups, groupMembers, profiles, modules, cou
   const [editGroupModule, setEditGroupModule] = useState("");
   const [saving, setSaving] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const [groupSearch, setGroupSearch] = useState("");
+  const [groupModuleFilter, setGroupModuleFilter] = useState("all");
 
   // Filter by course
   const filteredGroups = selectedCourseId
@@ -252,8 +255,22 @@ export default function GroupsTab({ groups, groupMembers, profiles, modules, cou
       {filteredGroups.length === 0 ? (
         <EmptyState icon={Users} title="Nenhuma turma neste curso" description="Use o botão Nova turma para criar a primeira e adicionar alunos." />
       ) : (
-        <div className="space-y-3">
-          {filteredGroups.map((group) => {
+        <>
+          <ListToolbar
+            search={groupSearch} onSearch={setGroupSearch} placeholder="Buscar turma ou professor"
+            filters={[{ label: "Módulo", value: groupModuleFilter, onChange: setGroupModuleFilter, options: [
+              { value: "all", label: "Todos os módulos" }, { value: "none", label: "Sem módulo" }, ...filteredModules.map((m) => ({ value: m.id, label: m.name })),
+            ] }]}
+          />
+          <div className="space-y-3">
+            {filteredGroups
+              .filter((g) => {
+                const q = groupSearch.trim().toLowerCase();
+                const okMod = groupModuleFilter === "all" || (groupModuleFilter === "none" ? !g.module_id : g.module_id === groupModuleFilter);
+                return okMod && (!q || `${g.name} ${(g.profiles as any)?.full_name || ""}`.toLowerCase().includes(q));
+              })
+              .sort((x, y) => x.name.localeCompare(y.name, "pt-BR") || (getModuleName(x.module_id) || "").localeCompare(getModuleName(y.module_id) || "", "pt-BR"))
+              .map((group) => {
             const isExpanded = expandedGroupId === group.id;
             const members = groupMembers[group.id] || [];
             const memberIds = members.map((m: any) => m.student_id);
@@ -269,92 +286,71 @@ export default function GroupsTab({ groups, groupMembers, profiles, modules, cou
             const moduleName = getModuleName(group.module_id);
 
             return (
-              <div key={group.id} className="card-premium overflow-hidden">
-                <div className="flex items-center justify-between p-5">
-                  <button
-                    type="button"
-                    onClick={() => setExpandedGroupId(isExpanded ? null : group.id)}
-                    className="flex flex-1 items-center gap-3 rounded-md text-left transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                      <Users className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <p className="font-display text-base font-semibold text-foreground">{group.name}</p>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                        <span>Prof. {(group.profiles as any)?.full_name || "—"}</span>
-                        <span className="rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary">{members.length} aluno{members.length !== 1 ? "s" : ""}</span>
-                        {moduleName && <span className="rounded-full bg-muted px-2 py-0.5">{moduleName}</span>}
-                      </div>
-                    </div>
-                  </button>
-                  <div className="flex items-center gap-1">
-                    {!readOnly && (
-                    <>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary" aria-label={`Editar turma ${group.name}`}
-                      onClick={() => { setEditingGroup(group); setEditGroupName(group.name); setEditGroupProfessor(group.professor_id); setEditGroupModule(group.module_id || ""); }}>
-                      <Pencil className="h-3.5 w-3.5" />
+              <ListRow
+                key={group.id}
+                menuLabel={group.name}
+                expanded={isExpanded}
+                onTitleClick={() => setExpandedGroupId(isExpanded ? null : group.id)}
+                icon={<Users className="h-5 w-5" />}
+                status={!moduleName ? <StatusPill tone="warning">Sem módulo</StatusPill> : members.length === 0 ? <StatusPill tone="warning">Sem alunos</StatusPill> : <StatusPill tone="success">{moduleName}</StatusPill>}
+                title={moduleName ? <>{group.name} <span className="font-normal text-muted-foreground">· {moduleName}</span></> : group.name}
+                subtitle={`Prof. ${(group.profiles as any)?.full_name || "—"}`}
+                meta={<>
+                  <MetaChip tone={members.length === 0 ? "warning" : "primary"}>{members.length} aluno{members.length !== 1 ? "s" : ""}</MetaChip>
+                </>}
+                primary={
+                  <Button variant="outline" size="sm" className="rounded-lg" onClick={() => setExpandedGroupId(isExpanded ? null : group.id)}>
+                    {isExpanded ? <>Recolher <ChevronUp className="ml-1.5 h-3.5 w-3.5" /></> : <>Gerenciar alunos <ChevronDown className="ml-1.5 h-3.5 w-3.5" /></>}
+                  </Button>
+                }
+                actions={readOnly ? [] : [
+                  { label: "Editar turma", icon: <Pencil className="h-3.5 w-3.5" />, onClick: () => { setEditingGroup(group); setEditGroupName(group.name); setEditGroupProfessor(group.professor_id); setEditGroupModule(group.module_id || ""); } },
+                  { label: "Excluir turma", icon: <Trash2 className="h-3.5 w-3.5" />, destructive: true, separatorBefore: true, onClick: () => deleteGroup(group.id, group.name) },
+                ]}
+              >
+                {!readOnly && (
+                  <div className="mb-4 flex gap-2">
+                    <Select value={addStudentUserId} onValueChange={setAddStudentUserId}>
+                      <SelectTrigger className="flex-1"><SelectValue placeholder="Selecionar aluno para adicionar..." /></SelectTrigger>
+                      <SelectContent>
+                        {availableStudents.length === 0 ? (
+                          <div className="px-3 py-2 text-xs text-muted-foreground">Todos os alunos já estão nesta turma</div>
+                        ) : (
+                          availableStudents.map((s) => (
+                            <SelectItem key={s.user_id} value={s.user_id}>{s.full_name}</SelectItem>
+                          ))
+                        )}
+                      </SelectContent>
+                    </Select>
+                    <Button size="sm" aria-label="Adicionar aluno" onClick={() => addStudentToGroup(group.id)} disabled={!addStudentUserId}>
+                      <Plus className="h-4 w-4" />
                     </Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" aria-label={`Excluir turma ${group.name}`}
-                      onClick={() => deleteGroup(group.id, group.name)}>
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                    </>
-                    )}
-                    <button type="button" aria-label={isExpanded ? "Recolher turma" : "Expandir turma"} aria-expanded={isExpanded} onClick={() => setExpandedGroupId(isExpanded ? null : group.id)} className="ml-1 rounded-md p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                      {isExpanded ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
-                    </button>
-                  </div>
-                </div>
-
-                {isExpanded && (
-                  <div className="border-t border-border bg-muted/20 p-5">
-                    {!readOnly && (
-                    <div className="mb-4 flex gap-2">
-                      <Select value={addStudentUserId} onValueChange={setAddStudentUserId}>
-                        <SelectTrigger className="flex-1"><SelectValue placeholder="Selecionar aluno para adicionar..." /></SelectTrigger>
-                        <SelectContent>
-                          {availableStudents.length === 0 ? (
-                            <div className="px-3 py-2 text-xs text-muted-foreground">Todos os alunos já estão nesta turma</div>
-                          ) : (
-                            availableStudents.map((s) => (
-                              <SelectItem key={s.user_id} value={s.user_id}>{s.full_name}</SelectItem>
-                            ))
-                          )}
-                        </SelectContent>
-                      </Select>
-                      <Button size="sm" aria-label="Adicionar aluno" onClick={() => addStudentToGroup(group.id)} disabled={!addStudentUserId}>
-                        <Plus className="h-4 w-4" />
-                      </Button>
-                    </div>
-                    )}
-                    {members.length === 0 ? (
-                      <p className="text-center py-4 text-xs text-muted-foreground">Nenhum aluno nesta turma.</p>
-                    ) : (
-                      <div className="space-y-1.5">
-                        {members.map((m: any) => (
-                          <div key={m.id} className="flex items-center justify-between rounded-xl bg-card border border-border px-4 py-2.5">
-                            <div className="flex items-center gap-2.5">
-                              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-success/10 text-success">
-                                <BookOpen className="h-3.5 w-3.5" />
-                              </div>
-                              <span className="text-sm text-foreground">{(m.profiles as any)?.full_name}</span>
-                            </div>
-                            {!readOnly && (
-                            <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" aria-label="Remover aluno" onClick={() => removeStudentFromGroup(m.id)}>
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    )}
                   </div>
                 )}
-              </div>
+                {members.length === 0 ? (
+                  <p className="py-4 text-center text-xs text-muted-foreground">Nenhum aluno nesta turma. Sem alunos ninguém entra na sala: escolha um aluno acima.</p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {members.map((m: any) => (
+                      <div key={m.id} className="flex items-center justify-between rounded-xl border border-border bg-card px-4 py-2.5">
+                        <div className="flex items-center gap-2.5">
+                          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-success/10 text-success"><BookOpen className="h-3.5 w-3.5" /></div>
+                          <span className="text-sm text-foreground">{(m.profiles as any)?.full_name}</span>
+                        </div>
+                        {!readOnly && (
+                          <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" aria-label="Remover aluno" onClick={() => removeStudentFromGroup(m.id)}>
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </ListRow>
             );
           })}
-        </div>
+          </div>
+        </>
       )}
 
       <Dialog open={!!editingGroup} onOpenChange={(open) => !open && setEditingGroup(null)}>

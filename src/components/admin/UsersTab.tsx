@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "@/hooks/use-toast";
+import { ListRow, ListToolbar, StatusPill, MetaChip, type PillTone } from "@/components/admin/list-ui";
 import { UserPlus, Users, Pencil, Trash2, User, GraduationCap, BookOpen, Building2, EyeOff, Eye, AlertTriangle, Upload } from "lucide-react";
 
 interface SubscriptionLimits {
@@ -43,6 +44,8 @@ export default function UsersTab({ profiles, courseMembers, selectedCourseId, se
   const [editEmail, setEditEmail] = useState("");
   const [editRole, setEditRole] = useState("");
   const [saving, setSaving] = useState(false);
+  const [userSearch, setUserSearch] = useState("");
+  const [userRoleFilter, setUserRoleFilter] = useState("all");
 
   // Count students across all courses of the institution for limit check
   const allInstitutionCourseIds = courses
@@ -392,89 +395,52 @@ export default function UsersTab({ profiles, courseMembers, selectedCourseId, se
         {filteredProfiles.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-muted/30 p-10 text-center">
             <Users className="mx-auto mb-3 h-8 w-8 text-muted-foreground/50" />
-            <p className="text-sm text-muted-foreground">Nenhum usuário vinculado a este curso</p>
+            <p className="text-sm text-foreground">Nenhum usuário vinculado a este curso</p>
+            {!readOnly && <p className="mt-1 text-xs text-muted-foreground">Cadastre professores e alunos com o botão Novo usuário. Eles entram no curso automaticamente.</p>}
           </div>
         ) : (
-          <div className="space-y-6">
-            {[
-              { key: "professor", label: "Professores", icon: <GraduationCap className="h-4 w-4" /> },
-              { key: "student", label: "Alunos", icon: <BookOpen className="h-4 w-4" /> },
-              { key: "admin", label: "Administradores", icon: <User className="h-4 w-4" /> },
-              { key: "institution_admin", label: "Admins Institucionais", icon: <User className="h-4 w-4" /> },
-            ]
-              .map((section) => {
-                const users = filteredProfiles.filter(
-                  (p) => (p.user_roles?.[0]?.role || "unknown") === section.key
-                );
-                if (users.length === 0) return null;
-                return (
-                  <div key={section.key}>
-                    <div className="flex items-center gap-2 mb-3">
-                      <div className={`flex h-6 w-6 items-center justify-center rounded-md ${
-                        section.key === "professor" ? "bg-primary/10 text-primary" :
-                        section.key === "student" ? "bg-[hsl(var(--clinical-success))]/10 text-[hsl(var(--clinical-success))]" :
-                        "bg-destructive/10 text-destructive"
-                      }`}>
-                        {section.icon}
-                      </div>
-                      <h4 className="text-sm font-semibold text-foreground">{section.label}</h4>
-                      <span className="text-xs text-muted-foreground">({users.length})</span>
-                    </div>
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                      {users.map((p) => {
-                        const primaryRole = p.user_roles?.[0]?.role || "unknown";
-                        const isAdmin = p.user_roles?.some((r: any) => r.role === "admin");
-                        return (
-                          <div key={p.id} className={`group relative rounded-xl border p-4 shadow-sm transition-all hover:shadow-md ${p.is_hidden ? "border-destructive/30 bg-destructive/5 opacity-60" : "border-border bg-card hover:border-primary/30"}`}>
-                            <div className="flex items-start gap-3">
-                              <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
-                                primaryRole === "professor" ? "bg-primary/10 text-primary" :
-                                primaryRole === "student" ? "bg-[hsl(var(--clinical-success))]/10 text-[hsl(var(--clinical-success))]" :
-                                "bg-destructive/10 text-destructive"
-                              }`}>
-                                <RoleIcon role={primaryRole} />
-                              </div>
-                              <div className="min-w-0 flex-1">
-                                <p className="truncate text-sm font-medium text-foreground">
-                                  {p.full_name}
-                                  {p.is_hidden && <span className="ml-1.5 text-[10px] text-destructive font-semibold">(Oculto)</span>}
-                                </p>
-                                <div className="mt-1 flex flex-wrap gap-1">
-                                  {p.user_roles?.map((r: any, i: number) => (
-                                    <span key={i} className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${roleColor(r.role)}`}>
-                                      {roleLabel(r.role)}
-                                    </span>
-                                  ))}
-                                </div>
-                              </div>
-                              {!isAdmin && !readOnly && (
-                                <div className="flex shrink-0 gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                                  <Button variant="ghost" size="icon" className={`h-7 w-7 ${p.is_hidden ? "text-destructive" : "text-muted-foreground hover:text-amber-600"}`}
-                                    title={p.is_hidden ? "Reativar usuário" : "Ocultar usuário"}
-                                    onClick={() => toggleHidden(p.user_id, p.is_hidden)}>
-                                    {p.is_hidden ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-                                  </Button>
-                                  <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-primary"
-                                    onClick={() => { setEditingUser(p); setEditName(p.full_name); setEditEmail(""); setEditRole(primaryRole); }}>
-                                    <Pencil className="h-3.5 w-3.5" />
-                                  </Button>
-                                  <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                                    title="Remover do curso"
-                                    onClick={() => removeFromCourse(p.user_id, p.full_name)}>
-                                    <Trash2 className="h-3.5 w-3.5" />
-                                  </Button>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })
-              .filter(Boolean)}
-          </div>
+          <>
+            <ListToolbar
+              search={userSearch} onSearch={setUserSearch} placeholder="Buscar por nome"
+              filters={[{ label: "Papel", value: userRoleFilter, onChange: setUserRoleFilter, options: [
+                { value: "all", label: "Todos os papéis" }, { value: "professor", label: "Professores" }, { value: "student", label: "Alunos" }, { value: "admin", label: "Administradores" },
+              ] }]}
+            />
+            {(() => {
+              const q = userSearch.trim().toLowerCase();
+              const shown = filteredProfiles
+                .filter((p) => (userRoleFilter === "all" || (p.user_roles?.[0]?.role || "unknown") === userRoleFilter) && (!q || (p.full_name || "").toLowerCase().includes(q)))
+                .sort((a, b) => (a.full_name || "").localeCompare(b.full_name || "", "pt-BR"));
+              if (shown.length === 0) return <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Nenhum usuário corresponde à busca ou ao filtro.</p>;
+              const tone = (role: string): PillTone => role === "professor" ? "primary" : role === "student" ? "success" : "danger";
+              return (
+                <div className="space-y-3">
+                  {shown.map((p) => {
+                    const primaryRole = p.user_roles?.[0]?.role || "unknown";
+                    const isAdmin = p.user_roles?.some((r: any) => r.role === "admin");
+                    const since = p.created_at ? new Date(p.created_at).toLocaleDateString("pt-BR") : null;
+                    return (
+                      <ListRow
+                        key={p.id}
+                        menuLabel={p.full_name}
+                        muted={p.is_hidden}
+                        icon={<RoleIcon role={primaryRole} />}
+                        status={<StatusPill tone={p.is_hidden ? "danger" : tone(primaryRole)}>{p.is_hidden ? "Oculto" : roleLabel(primaryRole)}</StatusPill>}
+                        title={p.full_name}
+                        subtitle={since ? `Cadastrado em ${since}` : undefined}
+                        meta={p.is_hidden ? <MetaChip>{roleLabel(primaryRole)}</MetaChip> : undefined}
+                        actions={!isAdmin && !readOnly ? [
+                          { label: "Editar", icon: <Pencil className="h-3.5 w-3.5" />, onClick: () => { setEditingUser(p); setEditName(p.full_name); setEditEmail(""); setEditRole(primaryRole); } },
+                          { label: p.is_hidden ? "Reativar usuário" : "Ocultar usuário", icon: p.is_hidden ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />, onClick: () => toggleHidden(p.user_id, p.is_hidden) },
+                          { label: "Remover do curso", icon: <Trash2 className="h-3.5 w-3.5" />, destructive: true, separatorBefore: true, onClick: () => removeFromCourse(p.user_id, p.full_name) },
+                        ] : []}
+                      />
+                    );
+                  })}
+                </div>
+              );
+            })()}
+          </>
         )}
       </div>
 
