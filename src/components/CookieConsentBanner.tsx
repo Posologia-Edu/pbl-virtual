@@ -33,7 +33,7 @@ export default function CookieConsentBanner() {
         transition={{ type: "spring", damping: 25, stiffness: 300 }}
         className="fixed bottom-4 inset-x-4 z-[9999] flex justify-center"
       >
-        <div className="w-full max-w-2xl surface-glass rounded-2xl bg-card/90 border border-border shadow-elevated p-6">
+        <div className="cinema w-full max-w-2xl rounded-2xl border border-white/10 bg-[#0b0d10]/95 backdrop-blur-xl shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] p-6">
           {!showCustomize ? (
             <>
               <div className="flex items-start gap-3 mb-4">

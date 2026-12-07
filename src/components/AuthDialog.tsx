@@ -208,12 +208,12 @@ export default function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md p-0 gap-0 rounded-2xl overflow-hidden border border-border/70 bg-card shadow-elevated">
+      <DialogContent className="cinema sm:max-w-md p-0 gap-0 rounded-2xl overflow-hidden border border-white/10 bg-[#0b0d10] shadow-[0_40px_120px_-30px_rgba(62,230,195,0.25)]">
         <DialogTitle className="sr-only">{t("auth.title")}</DialogTitle>
 
         {/* Header */}
         <div className="relative overflow-hidden text-center pt-8 pb-4 px-6">
-          <div aria-hidden="true" className="pointer-events-none absolute -top-16 left-1/2 h-40 w-72 -translate-x-1/2 rounded-full bg-primary/30 blur-3xl" />
+          <div aria-hidden="true" className="pointer-events-none absolute -top-16 left-1/2 h-40 w-72 -translate-x-1/2 rounded-full bg-primary/20 blur-3xl" />
           <div className="relative mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary shadow-glow">
             <GraduationCap className="h-6 w-6 text-primary-foreground" />
           </div>

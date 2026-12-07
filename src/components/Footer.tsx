@@ -35,16 +35,14 @@ export default function Footer() {
   ];
 
   return (
-    <footer className="relative border-t border-border/70 bg-card/40 text-muted-foreground pt-14 pb-8 px-6">
-      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent" />
+    <footer className="cinema relative border-t border-white/[0.07] bg-[#050607] text-muted-foreground pt-16 pb-8 px-6">
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
       <div className="mx-auto max-w-6xl">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 mb-12">
           {/* Brand */}
           <div>
             <div className="flex items-center gap-2 mb-4">
-              <div className="h-8 w-8 rounded-xl bg-primary shadow-glow flex items-center justify-center">
-                <GraduationCap className="h-4 w-4 text-primary-foreground" />
-              </div>
+              <GraduationCap className="h-5 w-5 text-primary" />
               <span className="font-display font-bold text-foreground text-base">{t("app.name")}</span>
             </div>
             <p className="text-sm leading-relaxed text-muted-foreground">
@@ -73,7 +71,7 @@ export default function Footer() {
         </div>
 
         {/* Bottom bar */}
-        <div className="border-t border-border/70 pt-6 text-center text-xs text-muted-foreground">
+        <div className="border-t border-white/[0.07] pt-6 text-center text-xs text-muted-foreground">
           <p>
             © {new Date().getFullYear()} {t("app.name")}. Todos os direitos reservados. — Desenvolvido por Sérgio Araújo. Posologia Produções
           </p>
