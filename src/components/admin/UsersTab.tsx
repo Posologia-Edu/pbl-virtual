@@ -27,9 +27,12 @@ interface Props {
   readOnly?: boolean;
   subscription?: SubscriptionLimits | null;
   autoOpenCreate?: number;
+  groups?: any[];
+  modules?: any[];
+  onNavigate?: (tab: string, ctx?: { courseId?: string; create?: boolean }) => void;
 }
 
-export default function UsersTab({ profiles, courseMembers, selectedCourseId, selectedInstitutionId, institutions, courses, onRefresh, readOnly, subscription, autoOpenCreate }: Props) {
+export default function UsersTab({ profiles, courseMembers, selectedCourseId, selectedInstitutionId, institutions, courses, onRefresh, readOnly, subscription, autoOpenCreate, groups = [], modules = [], onNavigate }: Props) {
   const [newUserName, setNewUserName] = useState("");
   const [newUserEmail, setNewUserEmail] = useState("");
   const [newUserRole, setNewUserRole] = useState("");
@@ -46,6 +49,8 @@ export default function UsersTab({ profiles, courseMembers, selectedCourseId, se
   const [editEmail, setEditEmail] = useState("");
   const [editRole, setEditRole] = useState("");
   const [saving, setSaving] = useState(false);
+  const [newUserGroup, setNewUserGroup] = useState("none");
+  const [batchGroup, setBatchGroup] = useState("none");
   const [userSearch, setUserSearch] = useState("");
   const [userRoleFilter, setUserRoleFilter] = useState("all");
 
@@ -72,6 +77,23 @@ export default function UsersTab({ profiles, courseMembers, selectedCourseId, se
   const filteredProfiles = selectedCourseId
     ? profiles.filter((p) => courseMemberIds.includes(p.user_id))
     : profiles;
+
+  // Turmas do curso selecionado, com o módulo ao lado do nome.
+  const courseGroups = groups
+    .filter((g) => g.course_id === selectedCourseId)
+    .map((g) => ({ id: g.id, label: `${g.name}${modules.find((m) => m.id === g.module_id) ? ` · ${modules.find((m) => m.id === g.module_id)?.name}` : ""}` }))
+    .sort((a, b) => a.label.localeCompare(b.label, "pt-BR"));
+
+  // Aluno entra na turma; professor passa a ser o facilitador dela.
+  const linkToGroup = async (userId: string | undefined, role: string, groupId: string): Promise<string | null> => {
+    if (!userId || groupId === "none") return null;
+    if (role === "student") {
+      const { error } = await supabase.from("group_members").insert({ group_id: groupId, student_id: userId });
+      return error && !/duplicate|unique/i.test(error.message) ? error.message : null;
+    }
+    const { error } = await supabase.from("groups").update({ professor_id: userId }).eq("id", groupId);
+    return error ? error.message : null;
+  };
 
   const createUser = async () => {
     if (!newUserEmail || !newUserRole || !newUserName) return;
@@ -113,8 +135,14 @@ export default function UsersTab({ profiles, courseMembers, selectedCourseId, se
       } else {
         // manage-users already links the user to the course server-side
         const note = res.data?.note;
-        toast({ title: note ? "Usuário vinculado ao curso!" : "Usuário criado e vinculado ao curso!", description: note || undefined });
-        setNewUserName(""); setNewUserEmail(""); setNewUserRole(""); setCreateOpen(false);
+        const linkErr = await linkToGroup(res.data?.user_id, newUserRole, newUserGroup);
+        const gLabel = courseGroups.find((g) => g.id === newUserGroup)?.label;
+        toast({
+          title: note ? "Usuário vinculado ao curso!" : "Usuário criado e vinculado ao curso!",
+          description: linkErr ? `Mas não foi possível colocar na turma: ${linkErr}` : gLabel ? `Turma: ${gLabel}` : note || undefined,
+          variant: linkErr ? "destructive" : undefined,
+        });
+        setNewUserName(""); setNewUserEmail(""); setNewUserRole(""); setNewUserGroup("none"); setCreateOpen(false);
         onRefresh();
       }
     } catch {
@@ -157,6 +185,7 @@ export default function UsersTab({ profiles, courseMembers, selectedCourseId, se
     setBatchCreating(true);
     let created = 0;
     let errors = 0;
+    let linked = 0;
     const errorMessages: string[] = [];
 
     for (const u of users) {
@@ -170,6 +199,8 @@ export default function UsersTab({ profiles, courseMembers, selectedCourseId, se
         } else {
           // manage-users already links the user to the course server-side
           created++;
+          const linkErr = await linkToGroup(res.data?.user_id, batchRole, batchGroup);
+          if (batchGroup !== "none") { if (linkErr) errorMessages.push(`${u.email}: turma — ${linkErr}`); else linked++; }
         }
       } catch {
         errors++;
@@ -178,8 +209,8 @@ export default function UsersTab({ profiles, courseMembers, selectedCourseId, se
     }
 
     if (created > 0) {
-      toast({ title: `${created} usuário(s) cadastrado(s)!`, description: errors > 0 ? `${errors} falha(s)` : undefined });
-      setBatchText("");
+      toast({ title: `${created} usuário(s) cadastrado(s)!`, description: [batchGroup !== "none" ? `${linked} colocado(s) na turma` : "", errors > 0 ? `${errors} falha(s)` : ""].filter(Boolean).join(" · ") || undefined });
+      setBatchText(""); setBatchGroup("none");
       setCreateOpen(false);
       onRefresh();
     }
@@ -361,6 +392,23 @@ export default function UsersTab({ profiles, courseMembers, selectedCourseId, se
                 Formato: <code>Nome Completo, email</code> — um por linha. Também aceita separação por <code>;</code> ou <code>tab</code>.
               </p>
             </div>
+            <div className="space-y-2">
+              <Label>Turma {batchRole === "professor" ? "(facilitador)" : ""}<span className="ml-1 text-xs font-normal text-muted-foreground">· recomendado</span></Label>
+              <Select value={batchGroup} onValueChange={setBatchGroup}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Sem turma por enquanto</SelectItem>
+                  {courseGroups.map((g) => <SelectItem key={g.id} value={g.id}>{g.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              {courseGroups.length === 0 ? (
+                <p className="text-xs text-muted-foreground">Este curso ainda não tem turmas.{onNavigate && <> <button type="button" className="font-medium text-primary hover:underline" onClick={() => onNavigate("groups", { courseId: selectedCourseId, create: true })}>Criar turma</button></>}</p>
+              ) : batchRole === "professor" ? (
+                <p className="text-xs text-muted-foreground">O professor passa a ser o facilitador da turma escolhida (substitui o atual).</p>
+              ) : (
+                <p className="text-xs text-muted-foreground">Os alunos entram direto na turma, sem outro passo.</p>
+              )}
+            </div>
             <Button onClick={createBatchUsers} disabled={batchCreating || !batchText.trim() || !batchRole || (batchRole === "student" && studentLimitReached)}>
               <Upload className="mr-2 h-4 w-4" />{batchCreating ? "Cadastrando..." : "Cadastrar em Lote"}
             </Button>
@@ -384,6 +432,23 @@ export default function UsersTab({ profiles, courseMembers, selectedCourseId, se
                   <SelectItem value="student">Aluno</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Turma {newUserRole === "professor" ? "(facilitador)" : ""}<span className="ml-1 text-xs font-normal text-muted-foreground">· recomendado</span></Label>
+              <Select value={newUserGroup} onValueChange={setNewUserGroup}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Sem turma por enquanto</SelectItem>
+                  {courseGroups.map((g) => <SelectItem key={g.id} value={g.id}>{g.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              {courseGroups.length === 0 ? (
+                <p className="text-xs text-muted-foreground">Este curso ainda não tem turmas.{onNavigate && <> <button type="button" className="font-medium text-primary hover:underline" onClick={() => onNavigate("groups", { courseId: selectedCourseId, create: true })}>Criar turma</button></>}</p>
+              ) : newUserRole === "professor" ? (
+                <p className="text-xs text-muted-foreground">O professor passa a ser o facilitador da turma escolhida (substitui o atual).</p>
+              ) : (
+                <p className="text-xs text-muted-foreground">Os alunos entram direto na turma, sem outro passo.</p>
+              )}
             </div>
             <Button onClick={createUser} disabled={creating || !newUserName || !newUserEmail || !newUserRole || (newUserRole === "student" && studentLimitReached)}>
               <UserPlus className="mr-2 h-4 w-4" />{creating ? "Criando..." : "Cadastrar Usuário"}

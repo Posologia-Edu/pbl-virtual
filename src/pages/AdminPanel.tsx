@@ -372,7 +372,7 @@ export default function AdminPanel() {
               onInstitutionChange={isSuperAdmin ? setSelectedInstitutionId : () => {}} onCourseChange={setSelectedCourseId}
               lockInstitution={isInstitutionAdmin && !isSuperAdmin}
             />
-            <UsersTab profiles={profiles} courseMembers={courseMembers} selectedCourseId={selectedCourseId} selectedInstitutionId={selectedInstitutionId} institutions={visibleInstitutions} courses={visibleCourses} onRefresh={fetchAll} readOnly={false} subscription={mySubscription} autoOpenCreate={createSignal} />
+            <UsersTab profiles={profiles} courseMembers={courseMembers} selectedCourseId={selectedCourseId} selectedInstitutionId={selectedInstitutionId} institutions={visibleInstitutions} courses={visibleCourses} onRefresh={fetchAll} readOnly={false} subscription={mySubscription} autoOpenCreate={createSignal} groups={groups} modules={modules} onNavigate={goTo} />
           </TabsContent>
 
           <TabsContent value="groups">
