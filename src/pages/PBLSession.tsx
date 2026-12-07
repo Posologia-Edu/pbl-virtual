@@ -198,6 +198,17 @@ export default function PBLSession() {
     return () => { supabase.removeChannel(channel); };
   }, [roomId]);
 
+  // O aluno só enxerga room_scenarios ativos (RLS). Se a sessão foi ativada depois que ele entrou
+  // na sala, a linha nunca foi carregada: busca de novo quando a sessão ativa ou a liberação mudam.
+  const activeRoomScenarioId = activeSession?.room_scenario_id;
+  useEffect(() => {
+    if (!roomId || !activeRoomScenarioId) return;
+    if (roomScenarios.some((rs: any) => rs.id === activeRoomScenarioId)) return;
+    (supabase as any).from("room_scenarios").select("*, scenarios(title)").eq("room_id", roomId).order("sort_order")
+      .then(({ data }: any) => { if (data) setRoomScenarios(data); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roomId, activeRoomScenarioId, room?.is_scenario_released]);
+
   // ---- Fetch participants ----
   useEffect(() => {
     if (!room?.group_id) return;
