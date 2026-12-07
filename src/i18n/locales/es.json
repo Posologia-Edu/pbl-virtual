@@ -188,7 +188,14 @@
     "group": "Grupo",
     "step": "Paso",
     "active": "En progreso",
-    "ended": "Finalizada"
+    "ended": "Finalizada",
+    "ofSteps": "de 7",
+    "allDone": "Escenarios completados",
+    "between": "Entre escenarios",
+    "waiting": "Esperando inicio",
+    "noScenarioYet": "Sin escenario aún",
+    "scenariosDone": "{{done}} de {{total}} escenarios completados",
+    "scenariosReady": "{{total}} escenario(s) en la sala"
   },
   "reports": {
     "title": "Informes de Rendimiento",

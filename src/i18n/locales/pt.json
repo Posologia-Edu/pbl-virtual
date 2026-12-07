@@ -188,7 +188,14 @@
     "group": "Turma",
     "step": "Passo",
     "active": "Em andamento",
-    "ended": "Encerrada"
+    "ended": "Encerrada",
+    "ofSteps": "de 7",
+    "allDone": "Cenários concluídos",
+    "between": "Entre cenários",
+    "waiting": "Aguardando início",
+    "noScenarioYet": "Sem cenário ainda",
+    "scenariosDone": "{{done}} de {{total}} cenários concluídos",
+    "scenariosReady": "{{total}} cenário(s) na sala"
   },
   "reports": {
     "title": "Relatórios de Desempenho",

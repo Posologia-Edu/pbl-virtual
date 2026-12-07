@@ -188,7 +188,14 @@
     "group": "Group",
     "step": "Step",
     "active": "In progress",
-    "ended": "Ended"
+    "ended": "Ended",
+    "ofSteps": "of 7",
+    "allDone": "Scenarios completed",
+    "between": "Between scenarios",
+    "waiting": "Waiting to start",
+    "noScenarioYet": "No scenario yet",
+    "scenariosDone": "{{done}} of {{total}} scenarios completed",
+    "scenariosReady": "{{total}} scenario(s) in the room"
   },
   "reports": {
     "title": "Performance Reports",
