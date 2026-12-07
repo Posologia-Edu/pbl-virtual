@@ -581,10 +581,10 @@ function AccordionItem({ section }: { section: DocSection }) {
   const Icon = section.icon;
 
   return (
-    <div className="rounded-2xl bg-white/50 backdrop-blur-xl border border-white/60 shadow-sm overflow-hidden transition-all">
+    <div className="rounded-2xl bg-card/70 backdrop-blur-xl border border-border shadow-sm overflow-hidden transition-all">
       <button
         onClick={() => setOpen(!open)}
-        className="w-full flex items-center gap-4 p-5 text-left hover:bg-white/30 transition-colors"
+        className="w-full flex items-center gap-4 p-5 text-left hover:bg-muted/40 transition-colors"
       >
         <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
           <Icon className="h-5 w-5 text-primary" />
@@ -650,14 +650,10 @@ export default function Documentation() {
   const current = tabs.find((tab) => tab.key === activeTab)!;
 
   return (
-    <div className="min-h-screen bg-[hsl(25,30%,92%)] text-foreground overflow-x-hidden selection:bg-primary/20">
-      <div className="fixed inset-0 -z-10">
-        <div className="absolute inset-0 bg-gradient-to-br from-[hsl(30,40%,88%)] via-[hsl(25,25%,90%)] to-[hsl(210,30%,88%)]" />
-        <div className="absolute top-0 right-0 w-[60%] h-[60%] bg-gradient-to-bl from-[hsl(210,60%,85%)]/40 to-transparent rounded-full blur-3xl" />
-      </div>
+    <div className="min-h-screen bg-background text-foreground overflow-x-hidden selection:bg-primary/20">
 
       <motion.nav initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="fixed top-4 inset-x-0 z-50 flex justify-center px-4">
-        <div className="flex items-center gap-2 rounded-full bg-white/50 backdrop-blur-xl border border-white/60 shadow-lg shadow-black/5 px-3 py-2 max-w-3xl w-full">
+        <div className="flex items-center gap-2 rounded-full bg-card/70 backdrop-blur-xl border border-border shadow-lg shadow-black/20 px-3 py-2 max-w-3xl w-full">
           <button onClick={() => navigate("/dashboard")} className="flex items-center gap-2 rounded-full bg-primary/10 backdrop-blur-md px-4 py-2 hover:bg-primary/15 transition-colors">
             <ArrowLeft className="h-4 w-4 text-primary" />
             <div className="h-8 w-8 rounded-xl bg-primary flex items-center justify-center">
@@ -689,7 +685,7 @@ export default function Documentation() {
       <section className="pt-28 pb-6 px-6">
         <motion.div initial="hidden" animate="visible" variants={stagger} className="max-w-3xl mx-auto text-center">
           <motion.div variants={rise}>
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/50 backdrop-blur-md border border-white/60 px-5 py-2 text-sm font-medium text-foreground/70 shadow-sm mb-6">
+            <span className="inline-flex items-center gap-2 rounded-full bg-card/70 backdrop-blur-md border border-border px-5 py-2 text-sm font-medium text-foreground/70 shadow-sm mb-6">
               <BookOpen className="h-4 w-4 text-primary" />
               Central de Documentação
             </span>
@@ -705,7 +701,7 @@ export default function Documentation() {
 
       <section className="px-6 pb-4">
         <div className="max-w-3xl mx-auto">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 p-1 bg-white/40 backdrop-blur-xl rounded-2xl border border-white/60">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 p-1 bg-card/60 backdrop-blur-xl rounded-2xl border border-border">
             {tabs.map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.key;
@@ -716,7 +712,7 @@ export default function Documentation() {
                   className={`flex items-center justify-center gap-2 py-3 px-3 rounded-xl text-sm font-semibold transition-all ${
                     active
                       ? "bg-primary text-primary-foreground shadow-md"
-                      : "text-foreground/60 hover:text-foreground/80 hover:bg-white/40"
+                      : "text-foreground/60 hover:text-foreground/80 hover:bg-card/60"
                   }`}
                 >
                   <Icon className="h-4 w-4" />
