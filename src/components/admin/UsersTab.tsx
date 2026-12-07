@@ -1,3 +1,4 @@
+import { ConsoleHero, StatStrip, ConsoleDrawer } from "@/components/admin/console-ui";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,7 @@ export default function UsersTab({ profiles, courseMembers, selectedCourseId, se
   const [newUserEmail, setNewUserEmail] = useState("");
   const [newUserRole, setNewUserRole] = useState("");
   const [creating, setCreating] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
   const [batchMode, setBatchMode] = useState(false);
   const [batchText, setBatchText] = useState("");
   const [batchRole, setBatchRole] = useState("");
@@ -107,7 +109,7 @@ export default function UsersTab({ profiles, courseMembers, selectedCourseId, se
         // manage-users already links the user to the course server-side
         const note = res.data?.note;
         toast({ title: note ? "Usuário vinculado ao curso!" : "Usuário criado e vinculado ao curso!", description: note || undefined });
-        setNewUserName(""); setNewUserEmail(""); setNewUserRole("");
+        setNewUserName(""); setNewUserEmail(""); setNewUserRole(""); setCreateOpen(false);
         onRefresh();
       }
     } catch {
@@ -173,6 +175,7 @@ export default function UsersTab({ profiles, courseMembers, selectedCourseId, se
     if (created > 0) {
       toast({ title: `${created} usuário(s) cadastrado(s)!`, description: errors > 0 ? `${errors} falha(s)` : undefined });
       setBatchText("");
+      setCreateOpen(false);
       onRefresh();
     }
     if (errors > 0 && created === 0) {
@@ -263,8 +266,28 @@ export default function UsersTab({ profiles, courseMembers, selectedCourseId, se
 
   return (
     <div>
+      {(() => {
+        const roleOf = (p: any) => p.user_roles?.[0]?.role;
+        const course = courses.find((c) => c.id === selectedCourseId);
+        const institution = institutions.find((i) => i.id === selectedInstitutionId);
+        return (
+          <>
+            <ConsoleHero
+              eyebrow={`Acadêmico · ${[institution?.name, course?.name].filter(Boolean).join(" · ") || "Usuários"}`}
+              title={<>Quem aprende <em className="text-primary">e</em> quem ensina.</>}
+              description="Professores, alunos e administradores vinculados ao curso selecionado."
+              actions={!readOnly && <Button onClick={() => setCreateOpen(true)} className="h-11 rounded-xl px-5 font-semibold"><UserPlus className="mr-2 h-4 w-4" />Novo usuário</Button>}
+            />
+            <StatStrip stats={[
+              { label: "Usuários", value: filteredProfiles.length },
+              { label: "Professores", value: filteredProfiles.filter((p) => roleOf(p) === "professor").length },
+              { label: "Alunos", value: filteredProfiles.filter((p) => roleOf(p) === "student").length, highlight: true },
+            ]} />
+          </>
+        );
+      })()}
       {!readOnly && (
-      <div className="clinical-card p-6 max-w-lg mb-8">
+      <ConsoleDrawer open={createOpen} onOpenChange={setCreateOpen} eyebrow="Vinculado ao curso selecionado" title="Cadastrar usuário" hideTitle>
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-base font-semibold text-foreground">
             {batchMode ? "Cadastro em Lote" : "Cadastrar Novo Usuário"}
@@ -362,27 +385,10 @@ export default function UsersTab({ profiles, courseMembers, selectedCourseId, se
             </Button>
           </div>
         )}
-      </div>
+      </ConsoleDrawer>
       )}
 
       <div>
-        {(() => {
-          const institution = institutions.find((i) => i.id === selectedInstitutionId);
-          const course = courses.find((c) => c.id === selectedCourseId);
-          return (
-            <div className="mb-5">
-              {institution && (
-                <div className="flex items-center gap-2 mb-1">
-                  <Building2 className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{institution.name}</span>
-                </div>
-              )}
-              <h3 className="text-base font-semibold text-foreground">
-                {course?.name || "Curso"} <span className="ml-1 text-xs font-normal text-muted-foreground">({filteredProfiles.length} usuários)</span>
-              </h3>
-            </div>
-          );
-        })()}
         {filteredProfiles.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-muted/30 p-10 text-center">
             <Users className="mx-auto mb-3 h-8 w-8 text-muted-foreground/50" />

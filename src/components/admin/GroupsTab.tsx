@@ -1,3 +1,4 @@
+import { ConsoleHero, StatStrip, ConsoleDrawer } from "@/components/admin/console-ui";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,7 @@ export default function GroupsTab({ groups, groupMembers, profiles, modules, cou
   const [editGroupProfessor, setEditGroupProfessor] = useState("");
   const [editGroupModule, setEditGroupModule] = useState("");
   const [saving, setSaving] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
 
   // Filter by course
   const filteredGroups = selectedCourseId
@@ -94,6 +96,7 @@ export default function GroupsTab({ groups, groupMembers, profiles, modules, cou
       toast({ title: "Erro", description: error.message, variant: "destructive" });
     } else {
       toast({ title: "Turma criada!" });
+      setCreateOpen(false);
       setNewGroupName(""); setNewGroupProfessor(""); setNewGroupModule("");
       onRefresh();
     }
@@ -160,9 +163,19 @@ export default function GroupsTab({ groups, groupMembers, profiles, modules, cou
 
   return (
     <div>
+      <ConsoleHero
+        eyebrow={`Acadêmico · ${String(filteredGroups.length).padStart(2, "0")} turmas`}
+        title={<>Turmas em <em className="text-primary">andamento</em>.</>}
+        description="Organize professores facilitadores e alunos por módulo."
+        actions={!readOnly && <Button onClick={() => setCreateOpen(true)} className="h-11 rounded-xl px-5 font-semibold"><Plus className="mr-2 h-4 w-4" />Nova turma</Button>}
+      />
+      <StatStrip stats={[
+        { label: "Turmas", value: filteredGroups.length },
+        { label: "Módulos", value: filteredModules.length },
+        { label: "Alunos no curso", value: students.length, highlight: true },
+      ]} />
       {!readOnly && (
-      <div className="card-premium p-6 max-w-lg mb-8">
-        <h3 className="mb-4 font-display text-lg font-semibold text-foreground">Criar Turma</h3>
+      <ConsoleDrawer open={createOpen} onOpenChange={setCreateOpen} eyebrow="Novo cadastro" title="Criar turma">
 
         {/* Room limit banner */}
         {roomLimitReached && (
@@ -229,15 +242,15 @@ export default function GroupsTab({ groups, groupMembers, profiles, modules, cou
             <Plus className="mr-2 h-4 w-4" /> Criar Turma
           </Button>
         </div>
-      </div>
+      </ConsoleDrawer>
       )}
 
-      <div className="mb-4 flex items-center gap-2">
-        <h3 className="font-display text-lg font-semibold text-foreground">Turmas do Curso</h3>
-        <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">{filteredGroups.length}</span>
+      <div className="mb-4 flex items-baseline justify-between">
+        <h3 className="font-serif text-3xl leading-none text-foreground">Turmas do curso</h3>
+        <span className="eyebrow">{filteredGroups.length} {filteredGroups.length === 1 ? "registro" : "registros"}</span>
       </div>
       {filteredGroups.length === 0 ? (
-        <EmptyState icon={Users} title="Nenhuma turma neste curso" description="Crie a primeira turma no formulário acima para adicionar alunos." />
+        <EmptyState icon={Users} title="Nenhuma turma neste curso" description="Use o botão Nova turma para criar a primeira e adicionar alunos." />
       ) : (
         <div className="space-y-3">
           {filteredGroups.map((group) => {

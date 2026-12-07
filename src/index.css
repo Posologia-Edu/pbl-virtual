@@ -367,7 +367,7 @@
   font-family: 'Instrument Serif', Georgia, serif;
   font-size: 1.875rem; line-height: 1; font-weight: 400; letter-spacing: -0.01em;
 }
-.admin-console :is(.clinical-card, .card-premium) .space-y-2:has(> label) {
+.admin-console :is(.clinical-card, .card-premium, .console-form) .space-y-2:has(> label) {
   display: flex; flex-direction: column; gap: 6px;
   padding: 12px 16px 11px;
   border-radius: 0.875rem;
@@ -375,23 +375,25 @@
   background: hsl(var(--background) / 0.7);
   transition: border-color .2s, box-shadow .2s;
 }
-.admin-console :is(.clinical-card, .card-premium) .space-y-2:has(> label) > * { margin-top: 0 !important; }
-.admin-console :is(.clinical-card, .card-premium) .space-y-2:has(> label):focus-within {
+.admin-console :is(.clinical-card, .card-premium, .console-form) .space-y-2:has(> label) > * { margin-top: 0 !important; }
+.admin-console :is(.clinical-card, .card-premium, .console-form) .space-y-2:has(> label):focus-within {
   border-color: hsl(var(--primary) / 0.6);
   box-shadow: 0 0 0 4px hsl(var(--primary) / 0.10);
 }
-.admin-console :is(.clinical-card, .card-premium) .space-y-2:has(> label) > label {
+.admin-console :is(.clinical-card, .card-premium, .console-form) .space-y-2:has(> label) > label {
   font-family: 'Geist Mono', ui-monospace, monospace;
   font-size: 10.5px; line-height: 1; font-weight: 500;
   letter-spacing: 0.13em; text-transform: uppercase;
   color: hsl(var(--muted-foreground));
 }
-.admin-console :is(.clinical-card, .card-premium) .space-y-2:has(> label):focus-within > label { color: hsl(var(--primary)); }
-.admin-console :is(.clinical-card, .card-premium) .space-y-2:has(> label) > :is(input, textarea, button[role="combobox"]) {
+.admin-console :is(.clinical-card, .card-premium, .console-form) .space-y-2:has(> label):focus-within > label { color: hsl(var(--primary)); }
+.admin-console :is(.clinical-card, .card-premium, .console-form) .space-y-2:has(> label) > :is(input, textarea, button[role="combobox"]) {
   border: 0; background: transparent; box-shadow: none; border-radius: 0; padding-left: 0; padding-right: 0;
   font-size: 15px;
 }
-.admin-console :is(.clinical-card, .card-premium) .space-y-2:has(> label) > :is(input, button[role="combobox"]) { height: 24px; padding-top: 0; padding-bottom: 0; }
-.admin-console :is(.clinical-card, .card-premium) .space-y-2:has(> label) > :is(input, textarea, button[role="combobox"]):focus-visible { box-shadow: none; }
+.admin-console :is(.clinical-card, .card-premium, .console-form) .space-y-2:has(> label) > :is(input, button[role="combobox"]) { height: 24px; padding-top: 0; padding-bottom: 0; }
+.admin-console :is(.clinical-card, .card-premium, .console-form) .space-y-2:has(> label) > :is(input, textarea, button[role="combobox"]):focus-visible { box-shadow: none; }
 .admin-console .max-w-lg:is(.clinical-card, .card-premium) button[type="button"]:not([role]).bg-primary,
 .admin-console .max-w-lg:is(.clinical-card, .card-premium) > .space-y-4 > button:last-child { height: 3rem; border-radius: 0.875rem; font-weight: 600; }
+.console-form h3 { font-family: 'Instrument Serif', Georgia, serif; font-size: 1.5rem; line-height: 1.1; font-weight: 400; }
+.console-form [type="submit"], .console-form .space-y-4 > button:last-child { height: 3rem; border-radius: 0.875rem; font-weight: 600; width: 100%; }

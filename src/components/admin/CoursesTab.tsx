@@ -1,3 +1,4 @@
+import { ConsoleHero, StatStrip, ConsoleDrawer } from "@/components/admin/console-ui";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,7 @@ interface Props {
 }
 
 export default function CoursesTab({ courses, institutions, modules, groups, groupMembers, profiles, courseMembers, scenarios, onRefresh, readOnly }: Props) {
+  const [createOpen, setCreateOpen] = useState(false);
   const [name, setName] = useState("");
   const [institutionId, setInstitutionId] = useState("");
   const [editing, setEditing] = useState<any | null>(null);
@@ -37,6 +39,7 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
       toast({ title: "Erro", description: error.message, variant: "destructive" });
     } else {
       toast({ title: "Curso criado!" });
+      setCreateOpen(false);
       setName("");
       setInstitutionId("");
       onRefresh();
@@ -223,9 +226,20 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
   // List view
   return (
     <div>
+      <ConsoleHero
+        eyebrow={`Acadêmico · ${String(courses.length).padStart(2, "0")} cursos`}
+        title={<>Seus <em className="text-primary">cursos</em>, organizados.</>}
+        description="Cada curso reúne módulos, turmas e cenários de uma instituição."
+        actions={!readOnly && <Button onClick={() => setCreateOpen(true)} className="h-11 rounded-xl px-5 font-semibold"><Plus className="mr-2 h-4 w-4" />Novo curso</Button>}
+      />
+      <StatStrip stats={[
+        { label: "Cursos", value: courses.length },
+        { label: "Módulos", value: modules.filter((m) => courses.some((c) => c.id === m.course_id)).length },
+        { label: "Turmas", value: groups.filter((g) => courses.some((c) => c.id === g.course_id)).length },
+        { label: "Cenários", value: scenarios.length, highlight: true },
+      ]} />
       {!readOnly && (
-      <div className="clinical-card p-6 max-w-lg mb-8">
-        <h3 className="mb-4 text-base font-semibold text-foreground">Cadastrar Curso</h3>
+      <ConsoleDrawer open={createOpen} onOpenChange={setCreateOpen} eyebrow="Novo cadastro" title="Cadastrar curso">
         <div className="space-y-4">
           <div className="space-y-2">
             <Label>Instituição</Label>
@@ -246,12 +260,13 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
             <Plus className="mr-2 h-4 w-4" /> Criar Curso
           </Button>
         </div>
-      </div>
+      </ConsoleDrawer>
       )}
 
-      <h3 className="mb-4 text-base font-semibold text-foreground">
-        Cursos Cadastrados <span className="ml-2 text-xs font-normal text-muted-foreground">({courses.length})</span>
-      </h3>
+      <div className="mb-4 flex items-baseline justify-between">
+        <h3 className="font-serif text-3xl leading-none text-foreground">Cursos cadastrados</h3>
+        <span className="eyebrow">{courses.length} {courses.length === 1 ? "registro" : "registros"}</span>
+      </div>
       {courses.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border bg-muted/30 p-10 text-center">
           <BookOpen className="mx-auto mb-3 h-8 w-8 text-muted-foreground/50" />
@@ -280,7 +295,7 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
                         <div
                           key={c.id}
                           onClick={() => setSelectedCourseId(c.id)}
-                          className="group relative cursor-pointer rounded-xl border border-border bg-card p-4 shadow-sm transition-all hover:shadow-md hover:border-primary/30"
+                          className="panel-premium group relative cursor-pointer p-5 transition-all hover:-translate-y-px hover:border-primary/40"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="flex items-start gap-3 min-w-0">
@@ -288,8 +303,8 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
                                 <BookOpen className="h-4 w-4" />
                               </div>
                               <div className="min-w-0">
-                                <p className="text-sm font-medium text-foreground truncate">{c.name}</p>
-                                <p className="text-xs text-muted-foreground mt-0.5">
+                                <p className="truncate font-serif text-2xl leading-tight text-foreground">{c.name}</p>
+                                <p className="eyebrow mt-2">
                                   {modCount} módulo{modCount !== 1 ? "s" : ""} · {grpCount} turma{grpCount !== 1 ? "s" : ""}
                                 </p>
                               </div>

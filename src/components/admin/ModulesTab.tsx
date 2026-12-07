@@ -1,3 +1,4 @@
+import { ConsoleHero, StatStrip, ConsoleDrawer } from "@/components/admin/console-ui";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -219,43 +220,24 @@ export default function ModulesTab({ modules, scenarios, groups, profiles, group
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="font-display text-xl font-semibold text-foreground">Módulos do curso</h2>
-          <p className="text-sm text-muted-foreground">Organize cenários e turmas por módulo.</p>
-        </div>
-        {!readOnly && (
-          <form
-            className="flex w-full gap-2 sm:w-auto"
-            onSubmit={(e) => { e.preventDefault(); createModule(); }}
-          >
-            <Input
-              aria-label="Nome do novo módulo"
-              placeholder="Novo módulo, ex: Cardiologia"
-              value={newModuleName}
-              onChange={(e) => setNewModuleName(e.target.value)}
-              className="sm:w-64"
-            />
-            <Button type="submit" disabled={!newModuleName.trim()}>
+      <ConsoleHero
+        eyebrow={`Conteúdo · ${String(filteredModules.length).padStart(2, "0")} módulos`}
+        title={<>Módulos do <em className="text-primary">curso</em>.</>}
+        description="Organize cenários e turmas por módulo."
+        actions={!readOnly && (
+          <form className="flex w-full gap-2 sm:w-auto" onSubmit={(e) => { e.preventDefault(); createModule(); }}>
+            <Input aria-label="Nome do novo módulo" placeholder="Novo módulo, ex: Cardiologia" value={newModuleName} onChange={(e) => setNewModuleName(e.target.value)} className="h-11 sm:w-64" />
+            <Button type="submit" disabled={!newModuleName.trim()} className="h-11 rounded-xl px-5 font-semibold">
               <Plus className="mr-2 h-4 w-4" /> Criar
             </Button>
           </form>
         )}
-      </div>
-
-      <div className="grid grid-cols-3 gap-3">
-        {stats.map((st) => (
-          <div key={st.label} className="card-premium flex items-center gap-3 p-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <st.icon className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="font-display text-2xl font-semibold leading-none text-foreground">{st.value}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{st.label}</p>
-            </div>
-          </div>
-        ))}
-      </div>
+      />
+      <StatStrip stats={[
+        { label: "Módulos", value: filteredModules.length },
+        { label: "Cenários", value: totalScenarios, highlight: true },
+        { label: "Turmas", value: totalGroups },
+      ]} />
 
       {filteredModules.length === 0 ? (
         <EmptyState
