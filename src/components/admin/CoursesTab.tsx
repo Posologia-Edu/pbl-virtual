@@ -1,5 +1,5 @@
 import { ConsoleHero, StatStrip, ConsoleDrawer } from "@/components/admin/console-ui";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "@/hooks/use-toast";
 import { RowMenu, StatusPill } from "@/components/admin/list-ui";
-import { Plus, Pencil, Trash2, BookOpen, ArrowLeft, FolderOpen, Users, FileText, GraduationCap, User } from "lucide-react";
+import { Plus, Pencil, Trash2, BookOpen, ArrowLeft, FolderOpen, Users, FileText, GraduationCap, User, Eye, EyeOff } from "lucide-react";
 
 interface Props {
   courses: any[];
@@ -22,9 +22,11 @@ interface Props {
   onRefresh: () => void;
   readOnly?: boolean;
   onNavigate?: (tab: string, ctx?: { courseId?: string; institutionId?: string; create?: boolean }) => void;
+  openCourseId?: string | null;
+  onCourseOpened?: () => void;
 }
 
-export default function CoursesTab({ courses, institutions, modules, groups, groupMembers, profiles, courseMembers, scenarios, onRefresh, readOnly, onNavigate }: Props) {
+export default function CoursesTab({ courses, institutions, modules, groups, groupMembers, profiles, courseMembers, scenarios, onRefresh, readOnly, onNavigate, openCourseId, onCourseOpened }: Props) {
   const [createOpen, setCreateOpen] = useState(false);
   const [name, setName] = useState("");
   const [institutionId, setInstitutionId] = useState("");
@@ -33,7 +35,17 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
   const [editInstitutionId, setEditInstitutionId] = useState("");
   const [saving, setSaving] = useState(false);
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
+  useEffect(() => {
+    if (openCourseId) { setSelectedCourseId(openCourseId); onCourseOpened?.(); }
+  }, [openCourseId]);
   const [moduleDialogOpen, setModuleDialogOpen] = useState(false);
+
+  // Ocultar/reativar (moderação): a turma exibida pode reunir várias linhas, uma por módulo.
+  const setHidden = async (table: "courses" | "modules" | "groups", ids: string[], hidden: boolean) => {
+    const { error } = await supabase.from(table).update({ is_hidden: hidden } as any).in("id", ids);
+    if (error) toast({ title: "Erro", description: error.message, variant: "destructive" });
+    else { toast({ title: hidden ? "Ocultado com sucesso" : "Reativado com sucesso" }); onRefresh(); }
+  };
   const [newModuleName, setNewModuleName] = useState("");
 
   const createModule = async () => {
@@ -91,12 +103,14 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
     const courseModules = modules.filter((m) => m.course_id === selectedCourseId);
     // Uma turma = um nome por curso; cada linha de "groups" é a turma em um módulo diferente.
     const courseGroups = (() => {
-      const byName = new Map<string, { key: string; name: string; professor: string; modules: string[]; students: Set<string> }>();
+      const byName = new Map<string, { key: string; name: string; professor: string; modules: string[]; students: Set<string>; ids: string[]; hidden: boolean }>();
       groups.filter((g) => g.course_id === selectedCourseId).forEach((g) => {
         const key = `${g.name}::${g.professor_id}`;
-        const cur = byName.get(key) ?? { key, name: g.name, professor: (g.profiles as any)?.full_name || "—", modules: [], students: new Set<string>() };
+        const cur = byName.get(key) ?? { key, name: g.name, professor: (g.profiles as any)?.full_name || "—", modules: [], students: new Set<string>(), ids: [] as string[], hidden: true };
         const mName = modules.find((m) => m.id === g.module_id)?.name;
         if (mName && !cur.modules.includes(mName)) cur.modules.push(mName);
+        cur.ids.push(g.id);
+        cur.hidden = cur.hidden && !!g.is_hidden;
         (groupMembers[g.id] || []).forEach((m: any) => cur.students.add(m.student_id));
         byName.set(key, cur);
       });
@@ -117,8 +131,17 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
             {institution && (
               <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{institution.name}</p>
             )}
-            <h2 className="text-lg font-semibold text-foreground">{selectedCourse.name}</h2>
+            <h2 className="text-lg font-semibold text-foreground">{selectedCourse.name}{selectedCourse.is_hidden && <span className="ml-2 text-xs font-semibold text-destructive">(Oculto)</span>}</h2>
           </div>
+          {!readOnly && (
+            <div className="ml-auto">
+              <RowMenu label={selectedCourse.name} actions={[
+                { label: "Editar curso", icon: <Pencil className="h-3.5 w-3.5" />, onClick: () => { setEditing(selectedCourse); setEditName(selectedCourse.name); setEditInstitutionId(selectedCourse.institution_id); } },
+                { label: selectedCourse.is_hidden ? "Reativar curso" : "Ocultar curso", icon: selectedCourse.is_hidden ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />, onClick: () => setHidden("courses", [selectedCourse.id], !selectedCourse.is_hidden) },
+                { label: "Excluir curso", icon: <Trash2 className="h-3.5 w-3.5" />, destructive: true, separatorBefore: true, onClick: () => remove(selectedCourse.id, selectedCourse.name) },
+              ]} />
+            </div>
+          )}
         </div>
 
         {(() => {
@@ -158,8 +181,16 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
                 const sc = modScenarios.length;
                 const gc = groups.filter((g) => g.module_id === m.id).length;
                 return (
-                  <div key={m.id} className="rounded-xl border border-border bg-card p-3 shadow-sm">
-                    <p className="text-sm font-medium text-foreground">{m.name}</p>
+                  <div key={m.id} className={`rounded-xl border border-border bg-card p-3 shadow-sm ${m.is_hidden ? "opacity-60" : ""}`}>
+                    <div className="flex items-start justify-between gap-1">
+                      <p className="text-sm font-medium text-foreground">{m.name}{m.is_hidden && <span className="ml-1.5 text-[10px] font-semibold text-destructive">(Oculto)</span>}</p>
+                      {!readOnly && (
+                        <RowMenu label={m.name} actions={[
+                          { label: "Abrir módulo", icon: <FolderOpen className="h-3.5 w-3.5" />, onClick: () => onNavigate?.("modules", { courseId: selectedCourseId!, institutionId: selectedCourse.institution_id }) },
+                          { label: m.is_hidden ? "Reativar módulo" : "Ocultar módulo", icon: m.is_hidden ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />, onClick: () => setHidden("modules", [m.id], !m.is_hidden) },
+                        ]} />
+                      )}
+                    </div>
                     <p className="text-xs text-muted-foreground mt-1">
                       {sc} cenário{sc !== 1 ? "s" : ""} · {gc} turma{gc !== 1 ? "s" : ""}
                     </p>
@@ -191,8 +222,16 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
           ) : (
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {courseGroups.map((g) => (
-                <div key={g.key} className="rounded-xl border border-border bg-card p-3 shadow-sm">
-                  <p className="text-sm font-medium text-foreground">{g.name}</p>
+                <div key={g.key} className={`rounded-xl border border-border bg-card p-3 shadow-sm ${g.hidden ? "opacity-60" : ""}`}>
+                  <div className="flex items-start justify-between gap-1">
+                    <p className="text-sm font-medium text-foreground">{g.name}{g.hidden && <span className="ml-1.5 text-[10px] font-semibold text-destructive">(Oculta)</span>}</p>
+                    {!readOnly && (
+                      <RowMenu label={g.name} actions={[
+                        { label: "Gerenciar alunos", icon: <Users className="h-3.5 w-3.5" />, onClick: () => onNavigate?.("groups", { courseId: selectedCourseId!, institutionId: selectedCourse.institution_id }) },
+                        { label: g.hidden ? "Reativar turma" : "Ocultar turma", icon: g.hidden ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />, onClick: () => setHidden("groups", g.ids, !g.hidden) },
+                      ]} />
+                    )}
+                  </div>
                   <p className="text-xs text-muted-foreground mt-1">
                     Prof. {g.professor} · {g.students.size} aluno{g.students.size !== 1 ? "s" : ""}
                   </p>

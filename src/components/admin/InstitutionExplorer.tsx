@@ -28,15 +28,11 @@ interface BreadcrumbItem {
   label: string;
 }
 
-export default function InstitutionExplorer({ onRefresh, canCreate = false, readOnly = false, isSuperAdmin = false, onNavigate }: { onRefresh?: () => void; canCreate?: boolean; readOnly?: boolean; isSuperAdmin?: boolean; onNavigate?: (tab: string, ctx?: { courseId?: string; institutionId?: string; create?: boolean }) => void }) {
+export default function InstitutionExplorer({ onRefresh, canCreate = false, readOnly = false, isSuperAdmin = false, onNavigate }: { onRefresh?: () => void; canCreate?: boolean; readOnly?: boolean; isSuperAdmin?: boolean; onNavigate?: (tab: string, ctx?: { courseId?: string; institutionId?: string; create?: boolean; openCourse?: boolean }) => void }) {
   const [breadcrumbs, setBreadcrumbs] = useState<BreadcrumbItem[]>([]);
   const [institutions, setInstitutions] = useState<any[]>([]);
   const [adminInstitutions, setAdminInstitutions] = useState<any[]>([]);
   const [courses, setCourses] = useState<any[]>([]);
-  const [modules, setModules] = useState<any[]>([]);
-  const [groups, setGroups] = useState<any[]>([]);
-  const [members, setMembers] = useState<any[]>([]);
-  const [professorProfile, setProfessorProfile] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [newName, setNewName] = useState("");
   const [childOpen, setChildOpen] = useState(false);
@@ -170,43 +166,6 @@ export default function InstitutionExplorer({ onRefresh, canCreate = false, read
           if (m.course_id) moduleCounts[m.course_id] = (moduleCounts[m.course_id] || 0) + 1;
         });
         setCourses((data || []).map((c) => ({ ...c, moduleCount: moduleCounts[c.id] || 0 })));
-      } else if (currentLevel === "modules") {
-        const courseId = breadcrumbs[1].id;
-        const { data } = await supabase.from("modules").select("*").eq("course_id", courseId).order("name");
-        const moduleIds = (data || []).map((m) => m.id);
-        const allGroups = moduleIds.length ? (await supabase.from("groups").select("id, module_id").in("module_id", moduleIds)).data : [];
-        const groupCounts: Record<string, number> = {};
-        (allGroups || []).forEach((g) => {
-          if (g.module_id) groupCounts[g.module_id] = (groupCounts[g.module_id] || 0) + 1;
-        });
-        setModules((data || []).map((m) => ({ ...m, groupCount: groupCounts[m.id] || 0 })));
-      } else if (currentLevel === "groups") {
-        const moduleId = breadcrumbs[2].id;
-        const { data } = await supabase
-          .from("groups")
-          .select("*, profiles!groups_professor_id_profiles_fkey(full_name)")
-          .eq("module_id", moduleId)
-          .order("name");
-        const groupIds = (data || []).map((g) => g.id);
-        const allMembers = groupIds.length ? (await supabase.from("group_members").select("id, group_id").in("group_id", groupIds)).data : [];
-        const memberCounts: Record<string, number> = {};
-        (allMembers || []).forEach((m) => {
-          memberCounts[m.group_id] = (memberCounts[m.group_id] || 0) + 1;
-        });
-        setGroups((data || []).map((g) => ({ ...g, memberCount: memberCounts[g.id] || 0 })));
-      } else if (currentLevel === "members") {
-        const groupId = breadcrumbs[3].id;
-        const { data: group } = await supabase
-          .from("groups")
-          .select("*, profiles!groups_professor_id_profiles_fkey(full_name, user_id, is_hidden)")
-          .eq("id", groupId)
-          .single();
-        setProfessorProfile(group?.profiles || null);
-        const { data } = await supabase
-          .from("group_members")
-          .select("*, profiles(full_name, user_id, is_hidden)")
-          .eq("group_id", groupId);
-        setMembers(data || []);
       }
     } finally {
       setLoading(false);
@@ -219,18 +178,6 @@ export default function InstitutionExplorer({ onRefresh, canCreate = false, read
       toast({ title: "Erro", description: error.message, variant: "destructive" });
     } else {
       toast({ title: !currentHidden ? "Ocultado com sucesso" : "Reativado com sucesso" });
-      loadData();
-    }
-  };
-
-  const toggleProfileHidden = async (userId: string, currentHidden: boolean) => {
-    const { data: profile } = await supabase.from("profiles").select("id").eq("user_id", userId).single();
-    if (!profile) return;
-    const { error } = await supabase.from("profiles").update({ is_hidden: !currentHidden }).eq("id", profile.id);
-    if (error) {
-      toast({ title: "Erro", description: error.message, variant: "destructive" });
-    } else {
-      toast({ title: !currentHidden ? "Usuário ocultado" : "Usuário reativado" });
       loadData();
     }
   };
@@ -681,162 +628,14 @@ export default function InstitutionExplorer({ onRefresh, canCreate = false, read
                     key={c.id}
                     icon={<BookOpen className="h-5 w-5" />}
                     title={c.name}
-                    subtitle={`${c.moduleCount} módulo${c.moduleCount !== 1 ? "s" : ""}`}
+                    subtitle={`${c.moduleCount} módulo${c.moduleCount !== 1 ? "s" : ""} · abrir curso`}
                     isHidden={c.is_hidden}
                     onToggleHidden={readOnly ? undefined : (e) => { e.stopPropagation(); toggleHidden("courses", c.id, c.is_hidden); }}
-                    onClick={() => navigateTo("modules", c.id, c.name)}
+                    onClick={() => (onNavigate ? onNavigate("courses", { courseId: c.id, institutionId: c.institution_id, openCourse: true }) : undefined)}
                   />
                 ))}
               </div>
             )
-          )}
-
-          {/* Modules */}
-          {currentLevel === "modules" && (
-            modules.length === 0 ? (
-              <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-muted/30 p-10 text-center">
-                <FolderOpen className="h-8 w-8 text-muted-foreground/50" />
-                <div>
-                  <p className="text-sm font-medium text-foreground">Este curso ainda não tem módulos</p>
-                  <p className="mt-1 text-xs text-muted-foreground">O módulo é a disciplina; as turmas e os cenários ficam dentro dele.</p>
-                </div>
-                {!readOnly && <Button onClick={() => setChildOpen(true)}><Plus className="mr-1.5 h-4 w-4" /> Criar primeiro módulo</Button>}
-              </div>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {modules.map((m) => (
-                  <DrillCard
-                    key={m.id}
-                    icon={<FolderOpen className="h-5 w-5" />}
-                    title={m.name}
-                    subtitle={`${m.groupCount} turma${m.groupCount !== 1 ? "s" : ""}`}
-                    isHidden={m.is_hidden}
-                    onToggleHidden={readOnly ? undefined : (e) => { e.stopPropagation(); toggleHidden("modules", m.id, m.is_hidden); }}
-                    onClick={() => navigateTo("groups", m.id, m.name)}
-                  />
-                ))}
-              </div>
-            )
-          )}
-
-          {/* Groups */}
-          {currentLevel === "groups" && (
-            groups.length === 0 ? (
-              <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-muted/30 p-10 text-center">
-                <Users className="h-8 w-8 text-muted-foreground/50" />
-                <div>
-                  <p className="text-sm font-medium text-foreground">Este módulo ainda não tem turmas</p>
-                  <p className="mt-1 text-xs text-muted-foreground">Crie a turma (professor + alunos) e ela entra neste módulo.</p>
-                </div>
-                {!readOnly && onNavigate && <Button onClick={() => onNavigate("groups", { courseId: breadcrumbs[1].id, institutionId: breadcrumbs[0].id, create: true })}><Plus className="mr-1.5 h-4 w-4" /> Criar turma</Button>}
-              </div>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {groups.map((g) => (
-                  <DrillCard
-                    key={g.id}
-                    icon={<Users className="h-5 w-5" />}
-                    title={g.name}
-                    subtitle={`Prof. ${(g.profiles as any)?.full_name || "—"} · ${g.memberCount} aluno${g.memberCount !== 1 ? "s" : ""}`}
-                    isHidden={g.is_hidden}
-                    onToggleHidden={readOnly ? undefined : (e) => { e.stopPropagation(); toggleHidden("groups", g.id, g.is_hidden); }}
-                    onClick={() => navigateTo("members", g.id, g.name)}
-                  />
-                ))}
-              </div>
-            )
-          )}
-
-          {/* Members */}
-          {currentLevel === "members" && (
-            <div className="space-y-4 max-w-2xl">
-              {/* Professor */}
-              {professorProfile && (
-                <div>
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">Professor Facilitador</h4>
-                  <div className={`flex items-center gap-3 rounded-2xl border p-4 transition-colors ${
-                    (professorProfile as any)?.is_hidden
-                      ? "border-destructive/20 bg-destructive/5 opacity-60"
-                      : "border-primary/20 bg-primary/5"
-                  }`}>
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                      <GraduationCap className="h-5 w-5" />
-                    </div>
-                    <div className="flex-1">
-                      <p className="text-sm font-semibold text-foreground">{(professorProfile as any)?.full_name}</p>
-                      {(professorProfile as any)?.is_hidden && (
-                        <p className="text-[10px] text-destructive font-medium mt-0.5">Ocultado</p>
-                      )}
-                    </div>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className={`h-8 w-8 ${(professorProfile as any)?.is_hidden ? "text-destructive hover:text-destructive" : "text-muted-foreground hover:text-primary"}`}
-                      title={(professorProfile as any)?.is_hidden ? "Reativar professor" : "Ocultar professor"}
-                      onClick={() => toggleProfileHidden((professorProfile as any)?.user_id, (professorProfile as any)?.is_hidden)}
-                    >
-                      {(professorProfile as any)?.is_hidden ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </Button>
-                    <span className="inline-flex items-center rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-[10px] font-medium text-primary">
-                      Professor
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              {/* Students */}
-              <div>
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
-                  Alunos ({members.length})
-                </h4>
-                {members.length === 0 ? (
-                  <EmptyState icon={<User />} message="Nenhum aluno nesta turma" />
-                ) : (
-                  <div className="space-y-2">
-                    {members.map((m) => {
-                      const isHidden = (m.profiles as any)?.is_hidden;
-                      return (
-                        <div key={m.id} className={`flex items-center gap-3 rounded-xl border px-4 py-3 transition-colors ${
-                          isHidden
-                            ? "border-destructive/20 bg-destructive/5 opacity-60"
-                            : "border-border bg-card"
-                        }`}>
-                          <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-                            isHidden
-                              ? "bg-destructive/10 text-destructive"
-                              : "bg-[hsl(var(--clinical-success))]/10 text-[hsl(var(--clinical-success))]"
-                          }`}>
-                            <BookOpen className="h-4 w-4" />
-                          </div>
-                          <div className="flex-1">
-                            <p className="text-sm text-foreground">{(m.profiles as any)?.full_name}</p>
-                            {isHidden && (
-                              <p className="text-[10px] text-destructive font-medium mt-0.5">Ocultado</p>
-                            )}
-                          </div>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className={`h-7 w-7 ${isHidden ? "text-destructive hover:text-destructive" : "text-muted-foreground hover:text-primary"}`}
-                            title={isHidden ? "Reativar aluno" : "Ocultar aluno"}
-                            onClick={() => toggleProfileHidden((m.profiles as any)?.user_id, isHidden)}
-                          >
-                            {isHidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                          </Button>
-                          <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-medium ${
-                            isHidden
-                              ? "border-destructive/20 bg-destructive/10 text-destructive"
-                              : "border-[hsl(var(--clinical-success))]/20 bg-[hsl(var(--clinical-success))]/10 text-[hsl(var(--clinical-success))]"
-                          }`}>
-                            Aluno
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
           )}
         </>
       )}

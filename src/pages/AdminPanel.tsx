@@ -47,6 +47,7 @@ export default function AdminPanel() {
   const [mySubscription, setMySubscription] = useState<any>(null);
   const [dataLoaded, setDataLoaded] = useState(false);
   const [createSignal, setCreateSignal] = useState(0);
+  const [openCourseId, setOpenCourseId] = useState<string | null>(null);
 
   const [selectedInstitutionId, setSelectedInstitutionId] = useState("");
   const [selectedCourseId, setSelectedCourseId] = useState("");
@@ -222,7 +223,7 @@ export default function AdminPanel() {
   }, [tabParam, navGroups]);
 
   // Navega para outra aba já no contexto do curso (e da instituição) escolhido; `create` abre o cadastro.
-  const goTo = (tab: string, ctx?: { courseId?: string; institutionId?: string; create?: boolean }) => {
+  const goTo = (tab: string, ctx?: { courseId?: string; institutionId?: string; create?: boolean; openCourse?: boolean }) => {
     if (ctx?.courseId) {
       const course = courses.find((c) => c.id === ctx.courseId);
       setSelectedCourseId(ctx.courseId);
@@ -230,6 +231,7 @@ export default function AdminPanel() {
       if (instId && isSuperAdmin) setSelectedInstitutionId(instId);
     }
     setActiveTab(tab);
+    if (ctx?.openCourse && ctx.courseId) setOpenCourseId(ctx.courseId);
     if (ctx?.create) setCreateSignal((n) => n + 1);
   };
 
@@ -360,7 +362,7 @@ export default function AdminPanel() {
           )}
 
           <TabsContent value="courses">
-            <CoursesTab courses={visibleCourses} institutions={visibleInstitutions} modules={modules} groups={groups} groupMembers={groupMembers} profiles={profiles} courseMembers={courseMembers} scenarios={scenarios} onRefresh={fetchAll} readOnly={false} onNavigate={goTo} />
+            <CoursesTab courses={visibleCourses} institutions={visibleInstitutions} modules={modules} groups={groups} groupMembers={groupMembers} profiles={profiles} courseMembers={courseMembers} scenarios={scenarios} onRefresh={fetchAll} readOnly={false} onNavigate={goTo} openCourseId={openCourseId} onCourseOpened={() => setOpenCourseId(null)} />
           </TabsContent>
 
           <TabsContent value="users">
