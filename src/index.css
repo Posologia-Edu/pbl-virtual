@@ -257,3 +257,26 @@
     border-radius: 3px;
   }
 }
+
+/* ── Paleta "cinema": preto, marfim e verde-água. Usada na landing, rodapé, login e banner de cookies. ── */
+.cinema {
+  --background: 220 20% 3%;
+  --foreground: 42 24% 95%;
+  --card: 216 17% 6%;
+  --card-foreground: 42 24% 95%;
+  --popover: 216 17% 6%;
+  --popover-foreground: 42 24% 95%;
+  --primary: 171 77% 58%;
+  --primary-foreground: 220 20% 4%;
+  --secondary: 216 12% 12%;
+  --secondary-foreground: 42 24% 95%;
+  --muted: 216 12% 10%;
+  --muted-foreground: 40 8% 62%;
+  --accent: 171 40% 14%;
+  --accent-foreground: 42 24% 95%;
+  --border: 216 8% 15%;
+  --input: 216 8% 20%;
+  --ring: 171 77% 58%;
+  --mint: 171 77% 58%;
+  color-scheme: dark;
+}
