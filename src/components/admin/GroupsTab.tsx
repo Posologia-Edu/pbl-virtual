@@ -1,5 +1,5 @@
 import { ConsoleHero, StatStrip, ConsoleDrawer } from "@/components/admin/console-ui";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,9 +26,10 @@ interface Props {
   onRefresh: () => void;
   readOnly?: boolean;
   subscription?: SubscriptionLimits | null;
+  autoOpenCreate?: number;
 }
 
-export default function GroupsTab({ groups, groupMembers, profiles, modules, courseMembers, selectedCourseId, onRefresh, readOnly, subscription }: Props) {
+export default function GroupsTab({ groups, groupMembers, profiles, modules, courseMembers, selectedCourseId, onRefresh, readOnly, subscription, autoOpenCreate }: Props) {
   const [newGroupName, setNewGroupName] = useState("");
   const [newGroupProfessor, setNewGroupProfessor] = useState("");
   const [newGroupModule, setNewGroupModule] = useState("");
@@ -41,6 +42,7 @@ export default function GroupsTab({ groups, groupMembers, profiles, modules, cou
   const [editGroupModule, setEditGroupModule] = useState("");
   const [saving, setSaving] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  useEffect(() => { if (autoOpenCreate && !readOnly) setCreateOpen(true); }, [autoOpenCreate]);
   const [groupSearch, setGroupSearch] = useState("");
   const [groupModuleFilter, setGroupModuleFilter] = useState("all");
 

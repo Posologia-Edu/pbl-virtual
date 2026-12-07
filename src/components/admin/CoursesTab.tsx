@@ -21,9 +21,10 @@ interface Props {
   scenarios: any[];
   onRefresh: () => void;
   readOnly?: boolean;
+  onNavigate?: (tab: string, ctx?: { courseId?: string; institutionId?: string; create?: boolean }) => void;
 }
 
-export default function CoursesTab({ courses, institutions, modules, groups, groupMembers, profiles, courseMembers, scenarios, onRefresh, readOnly }: Props) {
+export default function CoursesTab({ courses, institutions, modules, groups, groupMembers, profiles, courseMembers, scenarios, onRefresh, readOnly, onNavigate }: Props) {
   const [createOpen, setCreateOpen] = useState(false);
   const [name, setName] = useState("");
   const [institutionId, setInstitutionId] = useState("");
@@ -32,6 +33,15 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
   const [editInstitutionId, setEditInstitutionId] = useState("");
   const [saving, setSaving] = useState(false);
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
+  const [moduleDialogOpen, setModuleDialogOpen] = useState(false);
+  const [newModuleName, setNewModuleName] = useState("");
+
+  const createModule = async () => {
+    if (!newModuleName.trim() || !selectedCourseId) return;
+    const { error } = await supabase.from("modules").insert({ name: newModuleName.trim(), course_id: selectedCourseId });
+    if (error) toast({ title: "Erro", description: error.message, variant: "destructive" });
+    else { toast({ title: "Módulo criado!" }); setNewModuleName(""); setModuleDialogOpen(false); onRefresh(); }
+  };
 
   const create = async () => {
     if (!name.trim() || !institutionId) return;
@@ -111,15 +121,36 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
           </div>
         </div>
 
+        {(() => {
+          const ctx = { courseId: selectedCourseId!, institutionId: selectedCourse.institution_id };
+          const next =
+            courseModules.length === 0 ? { text: "Crie o primeiro módulo (a disciplina) deste curso.", label: "Novo módulo", run: () => setModuleDialogOpen(true) }
+            : courseGroups.length === 0 ? { text: "Crie uma turma e vincule-a a um módulo.", label: "Nova turma", run: () => onNavigate?.("groups", { ...ctx, create: true }) }
+            : (courseProfessors.length === 0 || courseStudents.length === 0) ? { text: courseProfessors.length === 0 ? "Cadastre ao menos um professor facilitador." : "Cadastre os alunos do curso.", label: "Novo usuário", run: () => onNavigate?.("users", { ...ctx, create: true }) }
+            : courseScenarios.length === 0 ? { text: "Crie o primeiro cenário para os módulos.", label: "Novo cenário", run: () => onNavigate?.("scenarios", ctx) }
+            : null;
+          if (readOnly || !next) return null;
+          return (
+            <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-primary/25 bg-primary/5 p-4">
+              <div className="min-w-0 flex-1">
+                <p className="eyebrow">Próximo passo</p>
+                <p className="text-sm font-medium text-foreground">{next.text}</p>
+              </div>
+              <Button size="sm" className="rounded-xl" onClick={next.run}><Plus className="mr-1.5 h-3.5 w-3.5" />{next.label}</Button>
+            </div>
+          );
+        })()}
+
         {/* Modules */}
         <div>
           <div className="flex items-center gap-2 mb-3">
             <FolderOpen className="h-4 w-4 text-muted-foreground" />
             <h3 className="text-sm font-semibold text-foreground">Módulos</h3>
             <span className="text-xs text-muted-foreground">({courseModules.length})</span>
+            {!readOnly && <Button variant="outline" size="sm" className="ml-auto h-8 rounded-lg" onClick={() => setModuleDialogOpen(true)}><Plus className="mr-1 h-3.5 w-3.5" />Novo módulo</Button>}
           </div>
           {courseModules.length === 0 ? (
-            <p className="text-xs text-muted-foreground pl-6">Nenhum módulo cadastrado</p>
+            <p className="text-xs text-muted-foreground pl-6">Sem módulos, não há onde vincular turmas e cenários. Comece por aqui.</p>
           ) : (
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {courseModules.map((m) => {
@@ -153,9 +184,10 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
             <Users className="h-4 w-4 text-muted-foreground" />
             <h3 className="text-sm font-semibold text-foreground">Turmas</h3>
             <span className="text-xs text-muted-foreground">({courseGroups.length})</span>
+            {!readOnly && <Button variant="outline" size="sm" className="ml-auto h-8 rounded-lg" onClick={() => onNavigate?.("groups", { courseId: selectedCourseId!, institutionId: selectedCourse.institution_id, create: true })}><Plus className="mr-1 h-3.5 w-3.5" />Nova turma</Button>}
           </div>
           {courseGroups.length === 0 ? (
-            <p className="text-xs text-muted-foreground pl-6">Nenhuma turma cadastrada</p>
+            <p className="text-xs text-muted-foreground pl-6">Sem turmas, ninguém participa dos módulos.</p>
           ) : (
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {courseGroups.map((g) => (
@@ -181,9 +213,10 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
             <GraduationCap className="h-4 w-4 text-muted-foreground" />
             <h3 className="text-sm font-semibold text-foreground">Professores</h3>
             <span className="text-xs text-muted-foreground">({courseProfessors.length})</span>
+            {!readOnly && <Button variant="outline" size="sm" className="ml-auto h-8 rounded-lg" onClick={() => onNavigate?.("users", { courseId: selectedCourseId!, institutionId: selectedCourse.institution_id, create: true })}><Plus className="mr-1 h-3.5 w-3.5" />Adicionar professor</Button>}
           </div>
           {courseProfessors.length === 0 ? (
-            <p className="text-xs text-muted-foreground pl-6">Nenhum professor vinculado</p>
+            <p className="text-xs text-muted-foreground pl-6">Cadastre um professor facilitador para conduzir as salas.</p>
           ) : (
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {courseProfessors.map((p) => (
@@ -204,9 +237,10 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
             <User className="h-4 w-4 text-[hsl(var(--clinical-success))]" />
             <h3 className="text-sm font-semibold text-foreground">Alunos</h3>
             <span className="text-xs text-muted-foreground">({courseStudents.length})</span>
+            {!readOnly && <Button variant="outline" size="sm" className="ml-auto h-8 rounded-lg" onClick={() => onNavigate?.("users", { courseId: selectedCourseId!, institutionId: selectedCourse.institution_id, create: true })}><Plus className="mr-1 h-3.5 w-3.5" />Adicionar aluno</Button>}
           </div>
           {courseStudents.length === 0 ? (
-            <p className="text-xs text-muted-foreground pl-6">Nenhum aluno vinculado</p>
+            <p className="text-xs text-muted-foreground pl-6">Cadastre os alunos do curso; depois coloque-os nas turmas.</p>
           ) : (
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {courseStudents.map((p) => (
@@ -227,9 +261,10 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
             <FileText className="h-4 w-4 text-muted-foreground" />
             <h3 className="text-sm font-semibold text-foreground">Cenários</h3>
             <span className="text-xs text-muted-foreground">({courseScenarios.length})</span>
+            {!readOnly && <Button variant="outline" size="sm" className="ml-auto h-8 rounded-lg" onClick={() => onNavigate?.("scenarios", { courseId: selectedCourseId!, institutionId: selectedCourse.institution_id })}><Plus className="mr-1 h-3.5 w-3.5" />Novo cenário</Button>}
           </div>
           {courseScenarios.length === 0 ? (
-            <p className="text-xs text-muted-foreground pl-6">Nenhum cenário cadastrado</p>
+            <p className="text-xs text-muted-foreground pl-6">Os cenários são o último passo: dependem do conteúdo dos módulos.</p>
           ) : (
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {courseScenarios.map((s) => (
@@ -349,6 +384,20 @@ export default function CoursesTab({ courses, institutions, modules, groups, gro
             ))}
         </div>
       )}
+
+      <Dialog open={moduleDialogOpen} onOpenChange={setModuleDialogOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Novo módulo</DialogTitle></DialogHeader>
+          <div className="space-y-2 py-2">
+            <Label>Nome do módulo</Label>
+            <Input autoFocus placeholder="Ex: Farmacologia Clínica" value={newModuleName} onChange={(e) => setNewModuleName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && createModule()} />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setModuleDialogOpen(false)}>Cancelar</Button>
+            <Button onClick={createModule} disabled={!newModuleName.trim()}>Criar módulo</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!editing} onOpenChange={(open) => !open && setEditing(null)}>
         <DialogContent>

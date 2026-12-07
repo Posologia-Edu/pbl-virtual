@@ -19,7 +19,7 @@ interface Props {
   selectedCourseId: string;
   onRefresh: () => void;
   readOnly?: boolean;
-  onNavigate?: (tab: string) => void;
+  onNavigate?: (tab: string, ctx?: { courseId?: string; create?: boolean }) => void;
 }
 
 export default function ModulesTab({ modules, scenarios, groups, profiles, groupMembers, selectedCourseId, onRefresh, readOnly, onNavigate }: Props) {
@@ -205,7 +205,7 @@ export default function ModulesTab({ modules, scenarios, groups, profiles, group
                   ) : (
                     <div className="space-y-2">
                       <p>Nenhuma turma disponível neste curso. Crie uma turma para começar.</p>
-                      {onNavigate && !readOnly && <Button size="sm" variant="outline" onClick={() => onNavigate("groups")}>Criar turma</Button>}
+                      {onNavigate && !readOnly && <Button size="sm" variant="outline" onClick={() => onNavigate("groups", { courseId: selectedCourseId, create: true })}>Criar turma</Button>}
                     </div>
                   )}
                 </Row>

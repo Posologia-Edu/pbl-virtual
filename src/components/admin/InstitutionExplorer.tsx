@@ -28,7 +28,7 @@ interface BreadcrumbItem {
   label: string;
 }
 
-export default function InstitutionExplorer({ onRefresh, canCreate = false, readOnly = false, isSuperAdmin = false }: { onRefresh?: () => void; canCreate?: boolean; readOnly?: boolean; isSuperAdmin?: boolean }) {
+export default function InstitutionExplorer({ onRefresh, canCreate = false, readOnly = false, isSuperAdmin = false, onNavigate }: { onRefresh?: () => void; canCreate?: boolean; readOnly?: boolean; isSuperAdmin?: boolean; onNavigate?: (tab: string, ctx?: { courseId?: string; institutionId?: string; create?: boolean }) => void }) {
   const [breadcrumbs, setBreadcrumbs] = useState<BreadcrumbItem[]>([]);
   const [institutions, setInstitutions] = useState<any[]>([]);
   const [adminInstitutions, setAdminInstitutions] = useState<any[]>([]);
@@ -39,6 +39,8 @@ export default function InstitutionExplorer({ onRefresh, canCreate = false, read
   const [professorProfile, setProfessorProfile] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [newName, setNewName] = useState("");
+  const [childOpen, setChildOpen] = useState(false);
+  const [childName, setChildName] = useState("");
   const [selectedAdminInst, setSelectedAdminInst] = useState<any | null>(null);
   const [availableAdmins, setAvailableAdmins] = useState<any[]>([]);
   const [selectedOwnerId, setSelectedOwnerId] = useState<string>("");
@@ -233,6 +235,24 @@ export default function InstitutionExplorer({ onRefresh, canCreate = false, read
     }
   };
 
+  // Cadastro rápido do próximo nível (curso dentro da instituição, módulo dentro do curso).
+  const createChild = async () => {
+    const name = childName.trim();
+    if (!name) return;
+    const { error } = currentLevel === "courses"
+      ? await supabase.from("courses").insert({ name, institution_id: breadcrumbs[0].id })
+      : await supabase.from("modules").insert({ name, course_id: breadcrumbs[1].id });
+    if (error) {
+      toast({ title: "Erro", description: error.message, variant: "destructive" });
+      return;
+    }
+    toast({ title: currentLevel === "courses" ? "Curso criado!" : "Módulo criado!" });
+    setChildName(""); setChildOpen(false);
+    loadData();
+    onRefresh?.();
+  };
+  const childLabel = currentLevel === "courses" ? "curso" : "módulo";
+
   const navigateTo = (level: Level, id: string, label: string) => {
     setBreadcrumbs((prev) => [...prev, { level, id, label }]);
   };
@@ -319,7 +339,25 @@ export default function InstitutionExplorer({ onRefresh, canCreate = false, read
         {currentLevel !== "institutions" && (
           <h3 className="font-serif text-4xl leading-none text-foreground">{levelTitle()}</h3>
         )}
+        {!readOnly && (currentLevel === "courses" || currentLevel === "modules") && (
+          <Button className="ml-auto rounded-xl" onClick={() => setChildOpen(true)}>
+            <Plus className="mr-1.5 h-4 w-4" /> Novo {childLabel}
+          </Button>
+        )}
       </div>
+
+      <Dialog open={childOpen} onOpenChange={setChildOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Novo {childLabel}{breadcrumbs.length > 0 ? ` em ${breadcrumbs[breadcrumbs.length - 1].label}` : ""}</DialogTitle></DialogHeader>
+          <div className="space-y-4 py-2">
+            <Input autoFocus placeholder={currentLevel === "courses" ? "Ex: Farmácia" : "Ex: Farmacologia Clínica"} value={childName} onChange={(e) => setChildName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && createChild()} />
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setChildOpen(false)}>Cancelar</Button>
+              <Button onClick={createChild} disabled={!childName.trim()}>Criar {childLabel}</Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {loading ? (
         <div className="grid gap-3" role="status" aria-label="Carregando">
@@ -628,7 +666,14 @@ export default function InstitutionExplorer({ onRefresh, canCreate = false, read
           {/* Courses */}
           {currentLevel === "courses" && (
             courses.length === 0 ? (
-              <EmptyState icon={<BookOpen />} message="Nenhum curso nesta instituição" />
+              <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-muted/30 p-10 text-center">
+                <BookOpen className="h-8 w-8 text-muted-foreground/50" />
+                <div>
+                  <p className="text-sm font-medium text-foreground">Esta instituição ainda não tem cursos</p>
+                  <p className="mt-1 text-xs text-muted-foreground">O curso reúne os módulos, turmas e usuários. Crie o primeiro para continuar.</p>
+                </div>
+                {!readOnly && <Button onClick={() => setChildOpen(true)}><Plus className="mr-1.5 h-4 w-4" /> Criar primeiro curso</Button>}
+              </div>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {courses.map((c) => (
@@ -649,7 +694,14 @@ export default function InstitutionExplorer({ onRefresh, canCreate = false, read
           {/* Modules */}
           {currentLevel === "modules" && (
             modules.length === 0 ? (
-              <EmptyState icon={<FolderOpen />} message="Nenhum módulo neste curso" />
+              <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-muted/30 p-10 text-center">
+                <FolderOpen className="h-8 w-8 text-muted-foreground/50" />
+                <div>
+                  <p className="text-sm font-medium text-foreground">Este curso ainda não tem módulos</p>
+                  <p className="mt-1 text-xs text-muted-foreground">O módulo é a disciplina; as turmas e os cenários ficam dentro dele.</p>
+                </div>
+                {!readOnly && <Button onClick={() => setChildOpen(true)}><Plus className="mr-1.5 h-4 w-4" /> Criar primeiro módulo</Button>}
+              </div>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {modules.map((m) => (
@@ -670,7 +722,14 @@ export default function InstitutionExplorer({ onRefresh, canCreate = false, read
           {/* Groups */}
           {currentLevel === "groups" && (
             groups.length === 0 ? (
-              <EmptyState icon={<Users />} message="Nenhuma turma neste módulo" />
+              <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-muted/30 p-10 text-center">
+                <Users className="h-8 w-8 text-muted-foreground/50" />
+                <div>
+                  <p className="text-sm font-medium text-foreground">Este módulo ainda não tem turmas</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Crie a turma (professor + alunos) e ela entra neste módulo.</p>
+                </div>
+                {!readOnly && onNavigate && <Button onClick={() => onNavigate("groups", { courseId: breadcrumbs[1].id, institutionId: breadcrumbs[0].id, create: true })}><Plus className="mr-1.5 h-4 w-4" /> Criar turma</Button>}
+              </div>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {groups.map((g) => (

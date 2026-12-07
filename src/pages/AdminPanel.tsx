@@ -46,6 +46,7 @@ export default function AdminPanel() {
   const [courseMembers, setCourseMembers] = useState<any[]>([]);
   const [mySubscription, setMySubscription] = useState<any>(null);
   const [dataLoaded, setDataLoaded] = useState(false);
+  const [createSignal, setCreateSignal] = useState(0);
 
   const [selectedInstitutionId, setSelectedInstitutionId] = useState("");
   const [selectedCourseId, setSelectedCourseId] = useState("");
@@ -220,6 +221,18 @@ export default function AdminPanel() {
     if (ok) setActiveTab(tabParam);
   }, [tabParam, navGroups]);
 
+  // Navega para outra aba já no contexto do curso (e da instituição) escolhido; `create` abre o cadastro.
+  const goTo = (tab: string, ctx?: { courseId?: string; institutionId?: string; create?: boolean }) => {
+    if (ctx?.courseId) {
+      const course = courses.find((c) => c.id === ctx.courseId);
+      setSelectedCourseId(ctx.courseId);
+      const instId = ctx.institutionId || course?.institution_id;
+      if (instId && isSuperAdmin) setSelectedInstitutionId(instId);
+    }
+    setActiveTab(tab);
+    if (ctx?.create) setCreateSignal((n) => n + 1);
+  };
+
   const activeMeta = navGroups.flatMap((g) => g.items).find((i) => i.value === activeTab);
 
   return (
@@ -341,12 +354,13 @@ export default function AdminPanel() {
                 canCreate={isSuperAdmin || (isInstitutionAdmin && !selectedInstitutionId)}
                 readOnly={false}
                 isSuperAdmin={isSuperAdmin}
+                onNavigate={goTo}
               />
             </TabsContent>
           )}
 
           <TabsContent value="courses">
-            <CoursesTab courses={visibleCourses} institutions={visibleInstitutions} modules={modules} groups={groups} groupMembers={groupMembers} profiles={profiles} courseMembers={courseMembers} scenarios={scenarios} onRefresh={fetchAll} readOnly={false} />
+            <CoursesTab courses={visibleCourses} institutions={visibleInstitutions} modules={modules} groups={groups} groupMembers={groupMembers} profiles={profiles} courseMembers={courseMembers} scenarios={scenarios} onRefresh={fetchAll} readOnly={false} onNavigate={goTo} />
           </TabsContent>
 
           <TabsContent value="users">
@@ -356,7 +370,7 @@ export default function AdminPanel() {
               onInstitutionChange={isSuperAdmin ? setSelectedInstitutionId : () => {}} onCourseChange={setSelectedCourseId}
               lockInstitution={isInstitutionAdmin && !isSuperAdmin}
             />
-            <UsersTab profiles={profiles} courseMembers={courseMembers} selectedCourseId={selectedCourseId} selectedInstitutionId={selectedInstitutionId} institutions={visibleInstitutions} courses={visibleCourses} onRefresh={fetchAll} readOnly={false} subscription={mySubscription} />
+            <UsersTab profiles={profiles} courseMembers={courseMembers} selectedCourseId={selectedCourseId} selectedInstitutionId={selectedInstitutionId} institutions={visibleInstitutions} courses={visibleCourses} onRefresh={fetchAll} readOnly={false} subscription={mySubscription} autoOpenCreate={createSignal} />
           </TabsContent>
 
           <TabsContent value="groups">
@@ -370,7 +384,7 @@ export default function AdminPanel() {
               groups={groups} groupMembers={groupMembers} profiles={profiles}
               modules={modules} courseMembers={courseMembers}
               selectedCourseId={selectedCourseId} onRefresh={fetchAll} readOnly={false}
-              subscription={mySubscription}
+              subscription={mySubscription} autoOpenCreate={createSignal}
             />
           </TabsContent>
 
@@ -381,7 +395,7 @@ export default function AdminPanel() {
               onInstitutionChange={isSuperAdmin ? setSelectedInstitutionId : () => {}} onCourseChange={setSelectedCourseId}
               lockInstitution={isInstitutionAdmin && !isSuperAdmin}
             />
-            <ModulesTab modules={modules} scenarios={scenarios} groups={groups} profiles={profiles} groupMembers={groupMembers} selectedCourseId={selectedCourseId} onRefresh={fetchAll} readOnly={false} onNavigate={setActiveTab} />
+            <ModulesTab modules={modules} scenarios={scenarios} groups={groups} profiles={profiles} groupMembers={groupMembers} selectedCourseId={selectedCourseId} onRefresh={fetchAll} readOnly={false} onNavigate={goTo} />
           </TabsContent>
 
           <TabsContent value="scenarios">
