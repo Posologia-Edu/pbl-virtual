@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import EmptyState from "@/components/premium/EmptyState";
 import { RowMenu } from "@/components/admin/list-ui";
+import ScenarioDetail from "@/components/admin/ScenarioDetail";
 import { toast } from "@/hooks/use-toast";
 import { Plus, Pencil, Trash2, FolderOpen, ArrowLeft, Users, FileText, GraduationCap, User, Sparkles, ChevronRight, Layers, CheckCircle2, Circle } from "lucide-react";
 
@@ -29,6 +30,7 @@ export default function ModulesTab({ modules, scenarios, groups, profiles, group
   const [saving, setSaving] = useState(false);
   const [selectedModuleId, setSelectedModuleId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [viewingScenarioId, setViewingScenarioId] = useState<string | null>(null);
 
   // Vincula uma turma ao módulo. Turma sem módulo é movida; turma de outro módulo é copiada
   // (nome, professor e alunos), pois cada turma tem seu próprio conjunto de módulos.
@@ -325,14 +327,28 @@ export default function ModulesTab({ modules, scenarios, groups, profiles, group
           ) : (
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {moduleScenarios.map((s) => (
-                <div key={s.id} className="card-premium p-3">
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setViewingScenarioId(s.id)}
+                  className="card-premium p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  aria-label={`Ver detalhes do cenário ${s.title}`}
+                >
                   <p className="text-sm font-medium text-foreground">{s.title}</p>
                   <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{s.content}</p>
-                </div>
+                  <span className="mt-2 inline-flex items-center gap-0.5 text-xs font-medium text-primary">Ver detalhes <ChevronRight className="h-3 w-3" /></span>
+                </button>
               ))}
             </div>
           )}
         </div>
+
+        <ScenarioDetail
+          scenario={scenarios.find((x) => x.id === viewingScenarioId) || null}
+          moduleName={selectedModule.name}
+          onClose={() => setViewingScenarioId(null)}
+          onOpenLibrary={onNavigate ? () => { setViewingScenarioId(null); onNavigate("scenarios", { courseId: selectedCourseId }); } : undefined}
+        />
       </div>
     );
   }

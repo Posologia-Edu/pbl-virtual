@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import EmptyState from "@/components/premium/EmptyState";
 import { ListRow, ListToolbar, StatusPill, MetaChip } from "@/components/admin/list-ui";
+import ScenarioDetail from "@/components/admin/ScenarioDetail";
 import { toast } from "@/hooks/use-toast";
 import { BookOpen, Plus, Pencil, Trash2, FileText, Sparkles, Send, Loader2, Copy, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { PROBLEM_TYPES, DEFAULT_TYPE, DEFAULT_OPTIONS, suggestProblemType, joinStages, type ScenarioStage, type ProblemTypeId, type GenerationOptions } from "@/data/problemTypes";
@@ -88,6 +89,7 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
     ? modules.filter((m) => m.course_id === selectedCourseId)
     : modules;
 
+  const [viewingScenario, setViewingScenario] = useState<any | null>(null);
   const [libSearch, setLibSearch] = useState("");
   const [libModule, setLibModule] = useState("all");
   const [libSort, setLibSort] = useState("recent");
@@ -644,6 +646,7 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
                     <ListRow
                       key={s.id}
                       menuLabel={s.title}
+                      onTitleClick={() => setViewingScenario(s)}
                       icon={<FileText className="h-5 w-5" />}
                       status={modName ? <StatusPill tone="muted">{modName}</StatusPill> : <StatusPill tone="warning">Sem módulo</StatusPill>}
                       title={s.title}
@@ -672,6 +675,8 @@ export default function ScenariosTab({ scenarios, modules, rooms, courses, insti
           </>
         )}
       </div>
+
+      <ScenarioDetail scenario={viewingScenario} moduleName={(viewingScenario?.modules as any)?.name} onClose={() => setViewingScenario(null)} />
 
       {/* Edit Scenario Dialog */}
       <Dialog open={!!editingScenario} onOpenChange={(open) => !open && setEditingScenario(null)}>

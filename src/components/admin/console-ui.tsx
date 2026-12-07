@@ -94,14 +94,14 @@ export function FloatField({ label, optional, children }: {
 }
 
 /** Gaveta lateral para cadastros: o formulário abre por cima da lista, sem empurrar o conteúdo. */
-export function ConsoleDrawer({ open, onOpenChange, eyebrow, title, hideTitle, children }: {
-  open: boolean; onOpenChange: (v: boolean) => void; eyebrow?: ReactNode; title: string; hideTitle?: boolean; children: ReactNode;
+export function ConsoleDrawer({ open, onOpenChange, eyebrow, title, hideTitle, wide, children }: {
+  open: boolean; onOpenChange: (v: boolean) => void; eyebrow?: ReactNode; title: string; hideTitle?: boolean; wide?: boolean; children: ReactNode;
 }) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="admin-console console-form w-full overflow-y-auto border-l border-foreground/10 bg-gradient-to-b from-card to-background p-8 sm:max-w-[500px]"
+        className={cn("admin-console console-form w-full overflow-y-auto border-l border-foreground/10 bg-gradient-to-b from-card to-background p-8", wide ? "sm:max-w-[720px]" : "sm:max-w-[500px]")}
       >
         <SheetHeader className="space-y-2.5 text-left">
           {eyebrow && <span className="eyebrow" style={{ color: "hsl(40 35% 72%)" }}>{eyebrow}</span>}
