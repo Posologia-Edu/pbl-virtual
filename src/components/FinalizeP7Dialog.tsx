@@ -12,12 +12,13 @@ interface Props {
   onOpenEvaluation: () => void;
   onOpenPeerEval: () => void;
   onOpenVerdict: () => void;
+  onConfirm?: () => void;      // professor only: actually ends the session
 }
 
 export default function FinalizeP7Dialog({
   open, onOpenChange, isProfessor,
   verdictReady, evaluationReady, peerEvalReady,
-  onOpenEvaluation, onOpenPeerEval, onOpenVerdict,
+  onOpenEvaluation, onOpenPeerEval, onOpenVerdict, onConfirm,
 }: Props) {
   const allReady = verdictReady && (isProfessor ? evaluationReady : peerEvalReady);
 
@@ -66,7 +67,7 @@ export default function FinalizeP7Dialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Voltar à sessão</Button>
-          <Button disabled={!allReady} onClick={() => onOpenChange(false)}>
+          <Button disabled={!allReady} onClick={() => { onOpenChange(false); onConfirm?.(); }}>
             <CheckCircle2 className="h-4 w-4 mr-1" /> Concluir
           </Button>
         </DialogFooter>

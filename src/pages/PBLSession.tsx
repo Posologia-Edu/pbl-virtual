@@ -999,7 +999,7 @@ export default function PBLSession() {
                         sessionLabel={sessionLabel}
                       />
 
-                      {!isViewingHistory && (
+                      {!isViewingHistory && isProfessor && (
                         <div className="flex justify-end pt-2">
                           <Button size="lg" onClick={() => setShowFinalizeDialog(true)}>
                             <CheckCircle2 className="h-4 w-4 mr-2" /> Finalizar P7
@@ -1192,6 +1192,18 @@ export default function PBLSession() {
         onOpenEvaluation={() => setRightPanel("eval")}
         onOpenPeerEval={() => setRightPanel("peer-eval")}
         onOpenVerdict={() => { /* verdict is inline in P7 */ }}
+        onConfirm={async () => {
+          if (!isProfessor || !activeSession) return;
+          const { error } = await (supabase as any).from("tutorial_sessions")
+            .update({ status: "completed", ended_at: new Date().toISOString() })
+            .eq("id", activeSession.id);
+          if (error) {
+            toast({ title: "Erro", description: "Não foi possível encerrar o P7.", variant: "destructive" });
+            return;
+          }
+          toast({ title: "P7 encerrado!" });
+          fetchScenariosAndSessions();
+        }}
       />
     </div>
   );
