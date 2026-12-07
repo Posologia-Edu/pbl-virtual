@@ -43,6 +43,9 @@ export default function GroupsTab({ groups, groupMembers, profiles, modules, cou
   const [saving, setSaving] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   useEffect(() => { if (autoOpenCreate && !readOnly) setCreateOpen(true); }, [autoOpenCreate]);
+  const [showNewModule, setShowNewModule] = useState(false);
+  const [newModuleName, setNewModuleName] = useState("");
+  const [creatingModule, setCreatingModule] = useState(false);
   const [showNewProf, setShowNewProf] = useState(false);
   const [newProfName, setNewProfName] = useState("");
   const [newProfEmail, setNewProfEmail] = useState("");
@@ -104,6 +107,22 @@ export default function GroupsTab({ groups, groupMembers, profiles, modules, cou
       toast({ title: "Erro", description: "Falha ao cadastrar professor.", variant: "destructive" });
     }
     setCreatingProf(false);
+  };
+
+  // Cadastro do módulo dentro do formulário da turma (já selecionado ao criar).
+  const createModuleInline = async () => {
+    if (!newModuleName.trim() || !selectedCourseId) return;
+    setCreatingModule(true);
+    const { data, error } = await supabase.from("modules").insert({ name: newModuleName.trim(), course_id: selectedCourseId }).select("id").single();
+    if (error) {
+      toast({ title: "Erro", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Módulo criado!", description: "Ele já foi selecionado para esta turma." });
+      if (data?.id) setNewGroupModule(data.id);
+      setNewModuleName(""); setShowNewModule(false);
+      onRefresh();
+    }
+    setCreatingModule(false);
   };
 
   const createGroup = async () => {
@@ -283,12 +302,32 @@ export default function GroupsTab({ groups, groupMembers, profiles, modules, cou
             }}>
               <SelectTrigger><SelectValue placeholder="Selecionar módulo (opcional)" /></SelectTrigger>
               <SelectContent>
+                {filteredModules.length === 0 && <div className="px-3 py-2 text-xs text-muted-foreground">Nenhum módulo neste curso ainda. Cadastre abaixo.</div>}
                 {filteredModules.map((m) => (
                   <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
+          {(filteredModules.length === 0 || showNewModule) ? (
+            <div className="space-y-3 rounded-xl border border-dashed border-border bg-muted/30 p-4">
+              <div>
+                <p className="text-sm font-medium text-foreground">Cadastrar módulo</p>
+                <p className="text-xs text-muted-foreground">{filteredModules.length === 0 ? "Este curso ainda não tem módulos. Crie o primeiro aqui e ele já será selecionado." : "O novo módulo é criado neste curso e selecionado para esta turma."}</p>
+              </div>
+              <Input placeholder="Ex: Farmacologia Clínica" value={newModuleName} onChange={(e) => setNewModuleName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && createModuleInline()} />
+              <div className="flex gap-2">
+                <Button size="sm" onClick={createModuleInline} disabled={creatingModule || !newModuleName.trim()}>
+                  {creatingModule ? "Criando..." : "Criar módulo"}
+                </Button>
+                {filteredModules.length > 0 && <Button size="sm" variant="ghost" onClick={() => setShowNewModule(false)}>Cancelar</Button>}
+              </div>
+            </div>
+          ) : (
+            <button type="button" onClick={() => setShowNewModule(true)} className="-mt-2 text-xs font-medium text-primary hover:underline">
+              + Cadastrar novo módulo
+            </button>
+          )}
           <Button onClick={createGroup} disabled={!newGroupName || !newGroupProfessor || roomLimitReached}>
             <Plus className="mr-2 h-4 w-4" /> Criar Turma
           </Button>
