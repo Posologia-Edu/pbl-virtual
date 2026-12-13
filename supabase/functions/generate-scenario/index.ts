@@ -26,11 +26,12 @@ async function callExternalProvider(provider: string, apiKey: string, messages: 
     console.log(`[AI] Trying ${provider}`);
     if (c.format === "anthropic") {
       const sys = messages.find(m => m.role === "system");
-      const res = await fetch(c.url, { method: "POST", headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "Content-Type": "application/json" }, body: JSON.stringify({ model: c.defaultModel, max_tokens: 4096, system: sys?.content || "", messages: messages.filter(m => m.role !== "system") }) });
+      const res = await fetch(c.url, { method: "POST", headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "Content-Type": "application/json" }, body: JSON.stringify({ model: c.defaultModel, max_tokens: 16000, system: sys?.content || "", messages: messages.filter(m => m.role !== "system") }) });
       if (!res.ok) { console.error(`[AI] ${provider} ${res.status}:`, await res.text()); return null; }
       const d = await res.json();
       const content = (d.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("") || null;
       if (!content) console.error("[AI] anthropic empty text; stop_reason:", d.stop_reason, "blocks:", (d.content || []).map((b: any) => b.type));
+      if (d.stop_reason === "max_tokens") console.error("[AI] anthropic output truncated (max_tokens)");
       if (!content) return null;
       return { content, provider, model: c.defaultModel, tokens_input: d.usage?.input_tokens ?? 0, tokens_output: d.usage?.output_tokens ?? 0 };
     }
@@ -43,13 +44,16 @@ async function callExternalProvider(provider: string, apiKey: string, messages: 
   } catch (e) { console.error(`[AI] ${provider} error:`, e); return null; }
 }
 
-async function callAIWithFallback(adminClient: any, lovableKey: string | undefined, messages: AIMsg[]): Promise<AIResult> {
+async function callAIWithFallback(adminClient: any, lovableKey: string | undefined, messages: AIMsg[], validate?: (content: string) => void): Promise<AIResult> {
   const { data: keysRaw } = await adminClient.from("ai_provider_keys").select("provider, api_key, is_active").eq("is_active", true).order("updated_at", { ascending: false });
   const keys = sortProviderKeys(keysRaw);
   for (const pk of (keys || [])) {
     if (!pk.api_key) continue;
     const r = await callExternalProvider(pk.provider, pk.api_key, messages);
-    if (r) { console.log(`[AI] Success: ${pk.provider}`); return r; }
+    if (r) {
+      if (validate) { try { validate(r.content); } catch (e) { console.error(`[AI] ${pk.provider} returned unusable output, trying next:`, (e as Error).message); continue; } }
+      console.log(`[AI] Success: ${pk.provider}`); return r;
+    }
   }
   if (!lovableKey) throw { status: 500, message: "Nenhum provedor de IA configurado. Peça ao administrador para cadastrar uma chave em Admin > API Keys IA." };
   console.log("[AI] Using Lovable AI fallback");
@@ -181,7 +185,7 @@ Deno.serve(async (req) => {
       const r = await callAIWithFallback(adminClient, LOVABLE_API_KEY, [
         { role: "system", content: systemPrompt },
         { role: "user", content: userContent },
-      ]);
+      ], extractJson);
       await logAIUsage(adminClient, caller.id, r, "generate_scenario");
       return { ai: r, parsed: extractJson(r.content) };
     };
