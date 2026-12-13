@@ -28,7 +28,8 @@ async function callExternalProvider(provider: string, apiKey: string, messages: 
       const res = await fetch(c.url, { method: "POST", headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "Content-Type": "application/json" }, body: JSON.stringify({ model: c.defaultModel, max_tokens: 4096, system: sys?.content || "", messages: messages.filter(m => m.role !== "system") }) });
       if (!res.ok) { await res.text(); return null; }
       const d = await res.json();
-      const content = d.content?.[0]?.text || null;
+      const content = (d.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("") || null;
+      if (!content) console.error("[AI] anthropic empty text; stop_reason:", d.stop_reason, "blocks:", (d.content || []).map((b: any) => b.type));
       if (!content) return null;
       return { content, provider, model: c.defaultModel, tokens_input: d.usage?.input_tokens ?? 0, tokens_output: d.usage?.output_tokens ?? 0 };
     }

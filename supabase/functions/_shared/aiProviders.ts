@@ -127,8 +127,8 @@ export async function callProviderChat(
       });
       if (!res.ok) { console.error(`[AI] anthropic ${res.status}:`, await res.text()); return null; }
       const d = await res.json();
-      const content = d.content?.[0]?.text;
-      if (!content) return null;
+      const content = (d.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("");
+      if (!content) { console.error("[AI] anthropic empty text; stop_reason:", d.stop_reason, "blocks:", (d.content || []).map((b: any) => b.type)); return null; }
       return { content, provider: "anthropic", model: ANTHROPIC_MODEL, usage: { prompt_tokens: d.usage?.input_tokens ?? 0, completion_tokens: d.usage?.output_tokens ?? 0 } };
     }
     const cfg = OPENAI_COMPAT[pk.provider];

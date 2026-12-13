@@ -39,7 +39,8 @@ async function callExternalProvider(provider: string, apiKey: string, messages: 
       });
       if (!res.ok) { console.error(`[AI] ${provider} error ${res.status}:`, await res.text()); return null; }
       const data = await res.json();
-      const content = data.content?.[0]?.text || null;
+      const content = (data.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("") || null;
+      if (!content) console.error("[AI] anthropic empty text; stop_reason:", data.stop_reason, "blocks:", (data.content || []).map((b: any) => b.type));
       if (!content) return null;
       return { content, provider, model: config.defaultModel, tokens_input: data.usage?.input_tokens ?? 0, tokens_output: data.usage?.output_tokens ?? 0 };
     }
