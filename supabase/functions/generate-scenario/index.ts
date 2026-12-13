@@ -27,14 +27,14 @@ async function callExternalProvider(provider: string, apiKey: string, messages: 
     if (c.format === "anthropic") {
       const sys = messages.find(m => m.role === "system");
       const res = await fetch(c.url, { method: "POST", headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "Content-Type": "application/json" }, body: JSON.stringify({ model: c.defaultModel, max_tokens: 4096, system: sys?.content || "", messages: messages.filter(m => m.role !== "system") }) });
-      if (!res.ok) { console.error(`[AI] ${provider} ${res.status}`); await res.text(); return null; }
+      if (!res.ok) { console.error(`[AI] ${provider} ${res.status}:`, await res.text()); return null; }
       const d = await res.json();
       const content = d.content?.[0]?.text || null;
       if (!content) return null;
       return { content, provider, model: c.defaultModel, tokens_input: d.usage?.input_tokens ?? 0, tokens_output: d.usage?.output_tokens ?? 0 };
     }
     const res = await fetch(c.url, { method: "POST", headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" }, body: JSON.stringify({ model: c.defaultModel, messages }) });
-    if (!res.ok) { console.error(`[AI] ${provider} ${res.status}`); await res.text(); return null; }
+    if (!res.ok) { console.error(`[AI] ${provider} ${res.status}:`, await res.text()); return null; }
     const d = await res.json();
     const content = d.choices?.[0]?.message?.content || null;
     if (!content) return null;
