@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { sortProviderKeys, callProviderWithTool } from "../_shared/aiProviders.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -10,7 +11,7 @@ const corsHeaders = {
 const PROVIDER_ENDPOINTS: Record<string, { url: string; format: "openai" | "anthropic"; defaultModel: string }> = {
   openai: { url: "https://api.openai.com/v1/chat/completions", format: "openai", defaultModel: "gpt-4o-mini" },
   groq: { url: "https://api.groq.com/openai/v1/chat/completions", format: "openai", defaultModel: "llama-3.3-70b-versatile" },
-  anthropic: { url: "https://api.anthropic.com/v1/messages", format: "anthropic", defaultModel: "claude-sonnet-4-20250514" },
+  anthropic: { url: "https://api.anthropic.com/v1/messages", format: "anthropic", defaultModel: "claude-sonnet-5-5" },
   openrouter: { url: "https://openrouter.ai/api/v1/chat/completions", format: "openai", defaultModel: "google/gemini-2.5-flash" },
   google: { url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", format: "openai", defaultModel: "gemini-2.5-flash" },
 };
@@ -56,43 +57,13 @@ function normalizeText(value: string) {
 }
 
 async function generateWithProvider(provider: string, apiKey: string, systemPrompt: string, userPrompt: string): Promise<RoadmapFeature[] | null> {
-  const config = PROVIDER_ENDPOINTS[provider];
-  if (!config || config.format !== "openai") return null;
-
-  try {
-    console.log(`[generate-roadmap] Trying provider: ${provider}`);
-    const response = await fetch(config.url, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: config.defaultModel,
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
-        ],
-        tools: [PROPOSE_FEATURES_TOOL],
-        tool_choice: { type: "function", function: { name: "propose_features" } },
-      }),
-    });
-
-    if (!response.ok) {
-      console.error(`[generate-roadmap] ${provider} error:`, response.status, await response.text());
-      return null;
-    }
-
-    const data = await response.json();
-    const toolCall = data?.choices?.[0]?.message?.tool_calls?.[0];
-    if (!toolCall?.function?.arguments) return null;
-
-    const parsed = JSON.parse(toolCall.function.arguments);
-    return Array.isArray(parsed?.features) ? parsed.features : null;
-  } catch (error) {
-    console.error(`[generate-roadmap] ${provider} exception:`, error);
-    return null;
-  }
+  console.log(`[generate-roadmap] Trying provider: ${provider}`);
+  const r = await callProviderWithTool(
+    { provider, api_key: apiKey },
+    [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }],
+    PROPOSE_FEATURES_TOOL,
+  );
+  return Array.isArray(r?.args?.features) ? r!.args.features : null;
 }
 
 const SYSTEM_PROMPT = `Você é um Product Manager sênior especialista em plataformas EdTech de Aprendizagem Baseada em Problemas (PBL) para área da saúde.
@@ -170,12 +141,13 @@ ${existingTitles}
 
 Agora proponha as 5 NOVAS funcionalidades de alto impacto, contextualizadas ao PBL e complementares ao que já existe.`;
 
-    const { data: providerKeys } = await admin
+    const { data: providerKeysRaw } = await admin
       .from("ai_provider_keys")
       .select("provider, api_key, is_active")
       .is("institution_id", null)
       .eq("is_active", true)
       .order("updated_at", { ascending: false });
+  const providerKeys = sortProviderKeys(providerKeysRaw);
 
     let features: RoadmapFeature[] = [];
 

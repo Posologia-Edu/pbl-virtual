@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { getOrderedProviderKeys, callProviderChat } from "../_shared/aiProviders.ts";
 import { resolveInstitutionIdFromRoom, checkAiQuota, incrementAiQuota, aiQuotaExceededResponse } from "../_shared/planLimits.ts";
 
 const corsHeaders = {
@@ -6,33 +7,14 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const PROVIDER_ENDPOINTS: Record<string, { url: string; defaultModel: string }> = {
-  openai: { url: "https://api.openai.com/v1/chat/completions", defaultModel: "gpt-4o-mini" },
-  groq: { url: "https://api.groq.com/openai/v1/chat/completions", defaultModel: "llama-3.3-70b-versatile" },
-  openrouter: { url: "https://openrouter.ai/api/v1/chat/completions", defaultModel: "google/gemini-2.5-flash" },
-  google: { url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", defaultModel: "gemini-2.5-flash" },
-};
-
 async function callAIWithFallback(
   adminClient: any,
   lovableKey: string | undefined,
   messages: any[],
 ): Promise<{ content: string; provider: string; model: string; usage: any }> {
-  const { data: keys } = await adminClient.from("ai_provider_keys").select("provider, api_key, is_active").eq("is_active", true).order("updated_at", { ascending: false });
-  for (const pk of keys || []) {
-    const cfg = PROVIDER_ENDPOINTS[pk.provider];
-    if (!cfg || !pk.api_key) continue;
-    try {
-      const res = await fetch(cfg.url, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${pk.api_key}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ model: cfg.defaultModel, messages }),
-      });
-      if (!res.ok) { console.error(`[AI] ${pk.provider} ${res.status}`); continue; }
-      const d = await res.json();
-      const content = d.choices?.[0]?.message?.content;
-      if (content) return { content, provider: pk.provider, model: cfg.defaultModel, usage: d.usage || {} };
-    } catch (e) { console.error(`[AI] ${pk.provider} error:`, e); }
+  for (const pk of await getOrderedProviderKeys(adminClient)) {
+    const r = await callProviderChat(pk, messages);
+    if (r) return { content: r.content, provider: r.provider, model: r.model, usage: r.usage };
   }
 
   if (!lovableKey) throw { status: 500, message: "AI key missing" };

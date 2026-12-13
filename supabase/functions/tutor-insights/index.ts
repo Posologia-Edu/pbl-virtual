@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { resolveInstitutionIdFromRoom, checkAiQuota, incrementAiQuota, aiQuotaExceededResponse, checkFeatureFlag, isRoomProfessorOrAdmin } from "../_shared/planLimits.ts";
+import { callExternalWithTool } from "../_shared/aiProviders.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -8,13 +9,6 @@ const corsHeaders = {
 };
 
 const GRADES: Record<string, number> = { O: 0, I: 25, PS: 50, S: 75, MS: 100 };
-
-const PROVIDER_ENDPOINTS: Record<string, { url: string; defaultModel: string }> = {
-  openai: { url: "https://api.openai.com/v1/chat/completions", defaultModel: "gpt-4o-mini" },
-  groq: { url: "https://api.groq.com/openai/v1/chat/completions", defaultModel: "llama-3.3-70b-versatile" },
-  openrouter: { url: "https://openrouter.ai/api/v1/chat/completions", defaultModel: "google/gemini-2.5-flash" },
-  google: { url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", defaultModel: "gemini-2.5-flash" },
-};
 
 async function callExternalAIWithTool(
   adminClient: any,
@@ -24,24 +18,8 @@ async function callExternalAIWithTool(
   const tools = [tool];
   const tool_choice = { type: "function", function: { name: tool.function.name } };
 
-  const { data: keys } = await adminClient.from("ai_provider_keys").select("provider, api_key, is_active").eq("is_active", true).order("updated_at", { ascending: false });
-  for (const pk of keys || []) {
-    const cfg = PROVIDER_ENDPOINTS[pk.provider];
-    if (!cfg || !pk.api_key) continue;
-    try {
-      const res = await fetch(cfg.url, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${pk.api_key}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ model: cfg.defaultModel, messages, tools, tool_choice }),
-      });
-      if (!res.ok) { console.error(`[AI] ${pk.provider} ${res.status}`); continue; }
-      const d = await res.json();
-      const call = d.choices?.[0]?.message?.tool_calls?.[0];
-      if (call?.function?.arguments) {
-        return { args: JSON.parse(call.function.arguments), provider: pk.provider, model: cfg.defaultModel, usage: d.usage || {} };
-      }
-    } catch (e) { console.error(`[AI] ${pk.provider} error:`, e); }
-  }
+  const ext = await callExternalWithTool(adminClient, messages, tool);
+  if (ext) return ext;
   return null;
 }
 

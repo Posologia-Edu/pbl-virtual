@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { checkAiQuota, incrementAiQuota, aiQuotaExceededResponse } from "../_shared/planLimits.ts";
 import { buildSystemPrompt, buildReviewPrompt, numberObjectives, extractJson, isProblemType, DEFAULT_PROBLEM_TYPE, type ProblemTypeId, type GenerationOptions } from "../_shared/problemTypes.ts";
+import { sortProviderKeys } from "../_shared/aiProviders.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -10,7 +11,7 @@ const corsHeaders = {
 const PROVIDER_ENDPOINTS: Record<string, { url: string; format: string; defaultModel: string }> = {
   openai: { url: "https://api.openai.com/v1/chat/completions", format: "openai", defaultModel: "gpt-4o-mini" },
   groq: { url: "https://api.groq.com/openai/v1/chat/completions", format: "openai", defaultModel: "llama-3.3-70b-versatile" },
-  anthropic: { url: "https://api.anthropic.com/v1/messages", format: "anthropic", defaultModel: "claude-sonnet-4-20250514" },
+  anthropic: { url: "https://api.anthropic.com/v1/messages", format: "anthropic", defaultModel: "claude-sonnet-5-5" },
   openrouter: { url: "https://openrouter.ai/api/v1/chat/completions", format: "openai", defaultModel: "google/gemini-2.5-flash" },
   google: { url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", format: "openai", defaultModel: "gemini-2.5-flash" },
 };
@@ -42,7 +43,8 @@ async function callExternalProvider(provider: string, apiKey: string, messages: 
 }
 
 async function callAIWithFallback(adminClient: any, lovableKey: string | undefined, messages: AIMsg[]): Promise<AIResult> {
-  const { data: keys } = await adminClient.from("ai_provider_keys").select("provider, api_key, is_active").eq("is_active", true).order("updated_at", { ascending: false });
+  const { data: keysRaw } = await adminClient.from("ai_provider_keys").select("provider, api_key, is_active").eq("is_active", true).order("updated_at", { ascending: false });
+  const keys = sortProviderKeys(keysRaw);
   for (const pk of (keys || [])) {
     if (!pk.api_key) continue;
     const r = await callExternalProvider(pk.provider, pk.api_key, messages);
@@ -60,7 +62,7 @@ async function callAIWithFallback(adminClient: any, lovableKey: string | undefin
 const COST_PER_1M: Record<string, { input: number; output: number }> = {
   "gpt-4o-mini": { input: 0.15, output: 0.60 },
   "llama-3.3-70b-versatile": { input: 0.59, output: 0.79 },
-  "claude-sonnet-4-20250514": { input: 3.0, output: 15.0 },
+  "claude-sonnet-5-5": { input: 3.0, output: 15.0 },
   "google/gemini-2.5-flash": { input: 0.15, output: 0.60 },
   "gemini-2.5-flash": { input: 0.15, output: 0.60 },
   "google/gemini-3-flash-preview": { input: 0.15, output: 0.60 },

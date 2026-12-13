@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { sortProviderKeys } from "../_shared/aiProviders.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -11,7 +12,7 @@ const MODEL = "google/gemini-3-flash-preview";
 const PROVIDER_ENDPOINTS: Record<string, { url: string; format: string; defaultModel: string }> = {
   openai: { url: "https://api.openai.com/v1/chat/completions", format: "openai", defaultModel: "gpt-4o-mini" },
   groq: { url: "https://api.groq.com/openai/v1/chat/completions", format: "openai", defaultModel: "llama-3.3-70b-versatile" },
-  anthropic: { url: "https://api.anthropic.com/v1/messages", format: "anthropic", defaultModel: "claude-sonnet-4-20250514" },
+  anthropic: { url: "https://api.anthropic.com/v1/messages", format: "anthropic", defaultModel: "claude-sonnet-5-5" },
   openrouter: { url: "https://openrouter.ai/api/v1/chat/completions", format: "openai", defaultModel: "google/gemini-2.5-flash" },
   google: { url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", format: "openai", defaultModel: "gemini-2.5-flash" },
 };
@@ -82,7 +83,8 @@ async function callLovableAI(apiKey: string, messages: any[]): Promise<AIResult>
 }
 
 async function callAIWithFallback(adminClient: any, lovableApiKey: string | undefined, messages: any[]): Promise<AIResult> {
-  const { data: providerKeys } = await adminClient.from("ai_provider_keys").select("provider, api_key, is_active").eq("is_active", true).order("updated_at", { ascending: false });
+  const { data: providerKeysRaw } = await adminClient.from("ai_provider_keys").select("provider, api_key, is_active").eq("is_active", true).order("updated_at", { ascending: false });
+  const providerKeys = sortProviderKeys(providerKeysRaw);
   for (const pk of providerKeys || []) {
     if (!pk.api_key) continue;
     const result = await callExternalProvider(pk.provider, pk.api_key, messages);

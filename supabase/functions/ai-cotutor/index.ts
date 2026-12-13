@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { sortProviderKeys } from "../_shared/aiProviders.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -21,7 +22,7 @@ const PROVIDER_ENDPOINTS: Record<string, { url: string; format: string; defaultM
   anthropic: {
     url: "https://api.anthropic.com/v1/messages",
     format: "anthropic",
-    defaultModel: "claude-sonnet-4-20250514",
+    defaultModel: "claude-sonnet-5-5",
   },
   openrouter: {
     url: "https://openrouter.ai/api/v1/chat/completions",
@@ -168,11 +169,12 @@ async function callAIWithFallback(
   lovableApiKey: string | undefined,
   messages: AIMessage[]
 ): Promise<AIResult> {
-  const { data: providerKeys } = await adminClient
+  const { data: providerKeysRaw } = await adminClient
     .from("ai_provider_keys")
     .select("provider, api_key, is_active")
     .eq("is_active", true)
     .order("updated_at", { ascending: false });
+  const providerKeys = sortProviderKeys(providerKeysRaw);
 
   if (providerKeys && providerKeys.length > 0) {
     for (const pk of providerKeys) {
@@ -196,7 +198,7 @@ async function callAIWithFallback(
 const COST_PER_1M: Record<string, { input: number; output: number }> = {
   "gpt-4o-mini": { input: 0.15, output: 0.60 },
   "llama-3.3-70b-versatile": { input: 0.59, output: 0.79 },
-  "claude-sonnet-4-20250514": { input: 3.0, output: 15.0 },
+  "claude-sonnet-5-5": { input: 3.0, output: 15.0 },
   "google/gemini-2.5-flash": { input: 0.15, output: 0.60 },
   "gemini-2.5-flash": { input: 0.15, output: 0.60 },
   "google/gemini-3-flash-preview": { input: 0.15, output: 0.60 },
